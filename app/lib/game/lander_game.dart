@@ -6,47 +6,47 @@ import 'package:flutter/material.dart';
 
 class LanderGame extends FlameGame {
   late RectangleComponent lander;
+  late RectangleComponent landingPad;
   late TextComponent hudText;
   late TextComponent resultText;
 
-  // ------------------
-  // Physics state
-  // ------------------
-  Vector2 velocity = Vector2(0, 0); // current linear velocity (x,y)
-  double rotationAngle = 0;         // current rotation in radians
-  double angularVelocity = 0;       // spin speed in radians/sec
+  // === Physics tuning ===
+  Vector2 velocity = Vector2.zero();
+  double rotationAngle = 0;
+  double angularVelocity = 0;
 
-  final double gravity = 200;       // downward accel (pixels/s^2)
-  final double thrustForce = 300;   // thrust strength
-  final double rotationForce = 2.0; // how fast we start spinning when you hold left/right
-  final double maxRotationSpeed = 1.5; // clamp spin so it's controllable
+  final double gravity = 160;
+  final double thrustForce = 360;
+  final double rotationForce = 4.0;
+  final double maxRotationSpeed = 2.5;
+  final double horizontalFriction = 0.95;
 
-  // ------------------
-  // Game state
-  // ------------------
-  double fuel = 100.0;              // fuel percentage
-  final double fuelConsumption = 20.0; // fuel/sec when thrusting
+  // === Game state ===
+  double fuel = 100.0;
+  final double fuelConsumption = 20.0;
   bool gameEnded = false;
   String gameResult = "";
+  int score = 0;
 
-  // ------------------
-  // Input state
-  // These get set by the overlay buttons in main.dart
-  // ------------------
+  // === Control state ===
   bool leftPressed = false;
   bool rightPressed = false;
   bool thrustPressed = false;
 
   @override
   Future<void> onLoad() async {
-    // Lander body (placeholder: white square)
     lander = RectangleComponent(
-      position: Vector2(size.x / 2 - 20, 100), // start near top-middle
+      position: Vector2(size.x / 2 - 20, 100),
       size: Vector2(40, 40),
-      paint: Paint()..color = const Color(0xFFFFFFFF),
+      paint: Paint()..color = Colors.white,
     );
 
-    // HUD text in top-left (altitude, speed, fuel)
+    landingPad = RectangleComponent(
+      position: Vector2(size.x / 2 - 40, size.y - 60),
+      size: Vector2(80, 10),
+      paint: Paint()..color = Colors.greenAccent,
+    );
+
     hudText = TextComponent(
       text: '',
       position: Vector2(10, 10),
@@ -59,7 +59,6 @@ class LanderGame extends FlameGame {
       ),
     );
 
-    // Landing result text in the middle ("LANDED SAFE" / "CRASHED")
     resultText = TextComponent(
       text: '',
       anchor: Anchor.center,
@@ -73,144 +72,102 @@ class LanderGame extends FlameGame {
       ),
     );
 
-    add(lander);
-    add(hudText);
-    add(resultText);
+    addAll([lander, landingPad, hudText, resultText]);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-
-    // Once we land, freeze everything
     if (gameEnded) return;
 
-    // ------------------
-    // 1. ROTATION CONTROL
-    // ------------------
-    if (leftPressed) {
-      angularVelocity -= rotationForce * dt;
-    }
-    if (rightPressed) {
-      angularVelocity += rotationForce * dt;
-    }
-
-    // don't let the ship spin like crazy
-    angularVelocity = angularVelocity.clamp(-maxRotationSpeed, maxRotationSpeed);
-
-    // apply spin to current angle
+    // Rotation control
+    if (leftPressed) angularVelocity -= rotationForce * dt;
+    if (rightPressed) angularVelocity += rotationForce * dt;
+    angularVelocity =
+        angularVelocity.clamp(-maxRotationSpeed, maxRotationSpeed);
     rotationAngle += angularVelocity * dt;
     lander.angle = rotationAngle;
 
-    // ------------------
-    // 2. GRAVITY
-    // ------------------
+    // Gravity
     velocity.y += gravity * dt;
 
-    // ------------------
-    // 3. THRUST (main engine)
-    // ------------------
+    // Thrust
     if (thrustPressed && fuel > 0) {
-      // thrust is opposite of lander's "down" direction
       final thrustX = -thrustForce * math.sin(rotationAngle);
       final thrustY = -thrustForce * math.cos(rotationAngle);
-
       velocity.x += thrustX * dt;
       velocity.y += thrustY * dt;
-
-      // burn fuel
-      fuel -= fuelConsumption * dt;
-      if (fuel < 0) fuel = 0;
+      fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
+      lander.paint.color = Colors.orangeAccent; // engine glow
+    } else {
+      lander.paint.color = Colors.white;
     }
 
-    // ------------------
-    // 4. ANGULAR DRAG
-    // ------------------
-    // makes rotation calm down slowly when not pressing
+    // Drag / friction
+    velocity.x *= horizontalFriction;
     angularVelocity *= 0.95;
 
-    // ------------------
-    // 5. APPLY VELOCITY TO POSITION
-    // ------------------
+    // Movement
     lander.position += velocity * dt;
 
-    // Keep the lander inside screen horizontally so it can't fly off-screen
-    if (lander.position.x < 0) {
-      lander.position.x = 0;
-      velocity.x = 0;
-    }
-    if (lander.position.x > size.x - lander.size.x) {
-      lander.position.x = size.x - lander.size.x;
-      velocity.x = 0;
-    }
-
-    // ------------------
-    // 6. GROUND COLLISION
-    // ------------------
-    final groundY = size.y - 60; // fake ground level
-    if (lander.position.y > groundY) {
-      // lock to ground
-      lander.position.y = groundY;
-
-      // check how hard we hit
+    // Ground collision - check if lander bottom touches or goes below pad top
+    final landerBottom = lander.position.y + lander.size.y;
+    final padTop = landingPad.position.y;
+    
+    if (landerBottom >= padTop) {
+      // Clamp lander position so it sits on the pad, not inside it
+      lander.position.y = padTop - lander.size.y;
+      
+      // Stop vertical velocity
+      velocity.y = 0;
+      
+      // Check for landing success
       final impactSpeed = velocity.y.abs();
-      if (impactSpeed < 50) {
+      final withinPad = lander.position.x + lander.size.x / 2 >
+              landingPad.position.x &&
+          lander.position.x + lander.size.x / 2 <
+              landingPad.position.x + landingPad.size.x;
+
+      if (impactSpeed < 50 && withinPad) {
+        gameResult = "🎯 PERFECT LANDING +10 PTS";
+        score += 10;
+      } else if (impactSpeed < 50) {
         gameResult = "LANDED SAFE ✅";
       } else {
         gameResult = "CRASHED ❌";
+        lander.paint.color = Colors.redAccent;
       }
 
-      // show result, stop movement
       gameEnded = true;
       resultText.text = gameResult;
       velocity = Vector2.zero();
     }
 
-    // ------------------
-    // 7. HUD UPDATE
-    // ------------------
     _updateHUD();
   }
 
   @override
   void render(Canvas canvas) {
-    // Dark space background
-    final bgPaint = Paint()..color = const Color(0xFF000010);
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.x, size.y),
-      bgPaint,
-    );
-
-    // Subtle glow at the top to make it less flat-black
-    final gradientPaint = Paint()
+    // Background gradient
+    final bg = Paint()
       ..shader = RadialGradient(
-        colors: const [
-          Color(0xFF1A1A40),
-          Color(0xFF000010),
-        ],
+        colors: const [Color(0xFF1A1A40), Color(0xFF000010)],
         radius: 1.2,
         center: Alignment.topCenter,
       ).createShader(Rect.fromLTWH(0, 0, size.x, size.y));
-
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.x, size.y),
-      gradientPaint,
-    );
-
-    // Draw everything else (lander, HUD text, result text)
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bg);
     super.render(canvas);
   }
 
   void _updateHUD() {
-    final groundY = size.y - 60;
-    final altitude =
-        (groundY - lander.position.y).clamp(0, double.infinity); // pixels to "ground"
-    final verticalSpeed = velocity.y; // + = going down, - = going up
+    final padTop = landingPad.position.y;
+    final altitude = (padTop - lander.position.y).clamp(0, double.infinity);
+    final verticalSpeed = velocity.y;
 
     hudText.text =
         'ALT:  ${altitude.toStringAsFixed(1)}\n'
         'VSPD: ${verticalSpeed.toStringAsFixed(1)}\n'
-        'FUEL: ${fuel.toStringAsFixed(0)}%';
+        'FUEL: ${fuel.toStringAsFixed(0)}%\n'
+        'SCORE: $score';
   }
 }
-
