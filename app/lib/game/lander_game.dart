@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame_audio/flame_audio.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 class LanderGame extends FlameGame {
@@ -27,14 +29,28 @@ class LanderGame extends FlameGame {
   bool gameEnded = false;
   String gameResult = "";
   int score = 0;
+  bool usedThrust = false;
+  
+  // === Flash overlay ===
+  Color? flashColor;
+  double flashTimer = 0.0;
 
   // === Control state ===
   bool leftPressed = false;
   bool rightPressed = false;
   bool thrustPressed = false;
+  bool engineActive = false;
+  AudioPlayer? enginePlayer;
 
   @override
   Future<void> onLoad() async {
+    // Preload audio files
+    // await FlameAudio.audioCache.loadAll([
+    //   'engine.mp3',
+    //   'success.mp3',
+    //   'crash.mp3',
+    // ]);
+
     lander = RectangleComponent(
       position: Vector2(size.x / 2 - 20, 100),
       size: Vector2(40, 40),
@@ -42,8 +58,8 @@ class LanderGame extends FlameGame {
     );
 
     landingPad = RectangleComponent(
-      position: Vector2(size.x / 2 - 40, size.y - 60),
-      size: Vector2(80, 10),
+      position: Vector2(size.x / 2 - 40, size.y - 180),
+      size: Vector2(80, 14),
       paint: Paint()..color = Colors.greenAccent,
     );
 
@@ -99,13 +115,30 @@ class LanderGame extends FlameGame {
       velocity.y += thrustY * dt;
       fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
       lander.paint.color = Colors.orangeAccent; // engine glow
+      usedThrust = true;
     } else {
       lander.paint.color = Colors.white;
+    }
+
+    // TEMP ENGINE AUDIO STUB:
+    if (thrustPressed && !engineActive) {
+      engineActive = true;
+    }
+    if (!thrustPressed && engineActive) {
+      engineActive = false;
     }
 
     // Drag / friction
     velocity.x *= horizontalFriction;
     angularVelocity *= 0.95;
+
+    // Flash timer update
+    if (flashTimer > 0) {
+      flashTimer -= dt;
+      if (flashTimer <= 0) {
+        flashColor = null;
+      }
+    }
 
     // Movement
     lander.position += velocity * dt;
@@ -123,24 +156,38 @@ class LanderGame extends FlameGame {
       
       // Check for landing success
       final impactSpeed = velocity.y.abs();
-      final withinPad = lander.position.x + lander.size.x / 2 >
-              landingPad.position.x &&
-          lander.position.x + lander.size.x / 2 <
-              landingPad.position.x + landingPad.size.x;
+      final landerCenterX = lander.position.x + lander.size.x / 2;
+      final withinPad = (landerBottom - padTop).abs() < 10 &&
+          landerCenterX > landingPad.position.x &&
+          landerCenterX < landingPad.position.x + landingPad.size.x;
 
-      if (impactSpeed < 50 && withinPad) {
+      if (impactSpeed < 50 && withinPad && usedThrust) {
         gameResult = "🎯 PERFECT LANDING +10 PTS";
         score += 10;
+        // FlameAudio.play('success.mp3');
+        flashColor = Colors.greenAccent.withOpacity(0.3);
+        flashTimer = 0.5;
       } else if (impactSpeed < 50) {
         gameResult = "LANDED SAFE ✅";
+        // FlameAudio.play('success.mp3');
+        flashColor = Colors.greenAccent.withOpacity(0.3);
+        flashTimer = 0.5;
       } else {
         gameResult = "CRASHED ❌";
         lander.paint.color = Colors.redAccent;
+        // FlameAudio.play('crash.mp3');
+        flashColor = Colors.redAccent.withOpacity(0.4);
+        flashTimer = 0.5;
       }
 
       gameEnded = true;
       resultText.text = gameResult;
       velocity = Vector2.zero();
+      
+      // Stop engine sound when landing
+      if (engineActive) {
+        engineActive = false;
+      }
     }
 
     _updateHUD();
@@ -156,12 +203,21 @@ class LanderGame extends FlameGame {
         center: Alignment.topCenter,
       ).createShader(Rect.fromLTWH(0, 0, size.x, size.y));
     canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bg);
+    
+    // Flash overlay
+    if (flashColor != null) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.x, size.y),
+        Paint()..color = flashColor!,
+      );
+    }
+    
     super.render(canvas);
   }
 
   void _updateHUD() {
-    final padTop = landingPad.position.y;
-    final altitude = (padTop - lander.position.y).clamp(0, double.infinity);
+    final groundY = size.y - 60;
+    final altitude = (groundY - lander.position.y).clamp(0, double.infinity);
     final verticalSpeed = velocity.y;
 
     hudText.text =
