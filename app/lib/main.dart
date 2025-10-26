@@ -1,41 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
+
 import 'game/lander_game.dart';
+import 'screens/home_screen.dart';
+import 'screens/about_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const JustitiaApp());
+  runApp(const JustitiaQuestApp());
 }
 
-class JustitiaApp extends StatelessWidget {
-  const JustitiaApp({super.key});
+class JustitiaQuestApp extends StatelessWidget {
+  const JustitiaQuestApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: 'Justitia Quest',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF000010), // deep space feeling
+        scaffoldBackgroundColor: Colors.black,
         fontFamily: 'Roboto',
-      ),
-      home: const Scaffold(
-        body: SafeArea(
-          child: LanderGameWidget(),
+        useMaterial3: false,
+        colorScheme: ColorScheme.dark(
+          primary: Colors.tealAccent.shade400,
+          secondary: Colors.tealAccent.shade700,
+          background: Colors.black,
         ),
       ),
+
+      // first screen when app opens:
+      initialRoute: '/',
+
+      routes: {
+        '/': (context) => const HomeScreen(),
+
+        // the Flame game — this is your lander sim with gravity
+        '/game': (context) => Scaffold(
+              backgroundColor: Colors.black,
+              body: SafeArea(
+                child: GameWidget(
+                  game: LanderGame(),
+                ),
+              ),
+            ),
+
+        // mission explanation / UAE context
+        '/about': (context) => const AboutScreen(),
+      },
     );
   }
 }
 
-class LanderGameWidget extends StatelessWidget {
-  const LanderGameWidget({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return GameWidget(
-      game: LanderGame(),
-    );
-  }
-}
