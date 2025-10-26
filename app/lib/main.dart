@@ -3,6 +3,7 @@ import 'package:flame/game.dart';
 import 'game/lander_game.dart';
 import 'screens/home_screen.dart';
 import 'screens/about_screen.dart';
+import 'screens/mission_brief_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,9 +32,8 @@ class JustitiaQuestApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => const HomeScreen(),
+        '/mission': (context) => const MissionBriefScreen(),
         '/about': (context) => const AboutScreen(),
-
-        // /game route: Flame game + touch controls overlayed
         '/game': (context) {
           final game = LanderGame();
 
@@ -42,7 +42,7 @@ class JustitiaQuestApp extends StatelessWidget {
             body: SafeArea(
               child: Stack(
                 children: [
-                  // The Flame game itself (fills the screen)
+                  // Flame game itself
                   Positioned.fill(
                     child: GameWidget(game: game),
                   ),
@@ -64,7 +64,23 @@ class JustitiaQuestApp extends StatelessWidget {
                         game.leftPressed = false;
                       },
                       child: Container(
-                        color: const Color(0x3300FF00), // translucent green
+                        decoration: BoxDecoration(
+                          color: const Color(0x2200FF00),
+                          border: Border.all(
+                            color: Colors.greenAccent.withOpacity(0.4),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '⟲',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -86,7 +102,23 @@ class JustitiaQuestApp extends StatelessWidget {
                         game.thrustPressed = false;
                       },
                       child: Container(
-                        color: const Color(0x33FF0000), // translucent red
+                        decoration: BoxDecoration(
+                          color: const Color(0x22FF0000),
+                          border: Border.all(
+                            color: Colors.redAccent.withOpacity(0.4),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '🔥',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -108,7 +140,23 @@ class JustitiaQuestApp extends StatelessWidget {
                         game.rightPressed = false;
                       },
                       child: Container(
-                        color: const Color(0x330000FF), // translucent blue
+                        decoration: BoxDecoration(
+                          color: const Color(0x220000FF),
+                          border: Border.all(
+                            color: Colors.lightBlueAccent.withOpacity(0.4),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            '⟳',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

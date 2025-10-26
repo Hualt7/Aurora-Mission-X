@@ -5,116 +5,142 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Title
-              const Text(
-                'JUSTITIA QUEST',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: 2,
+    final titleStyle = TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      color: Colors.tealAccent.shade400,
+      letterSpacing: 1.5,
+    );
+
+    const subtitleStyle = TextStyle(
+      fontSize: 14,
+      color: Colors.white54,
+      letterSpacing: 0.5,
+    );
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Color(0xFF0A0A16),
+            Color(0xFF000000),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header / Title
+                Text('JUSTITIA QUEST', style: titleStyle),
+                const SizedBox(height: 8),
+                const Text(
+                  'UAE Lander Training Simulator',
+                  style: subtitleStyle,
                 ),
-              ),
-
-              const SizedBox(height: 8),
-
-              // Subtitle
-              const Text(
-                'UAE Lander Training Simulator',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white70,
-                ),
-              ),
-
-              const SizedBox(height: 48),
-
-              // Start Simulation button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.tealAccent,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                      horizontal: 20,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Team AURORA UAE',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white24,
+                    letterSpacing: 0.8,
                   ),
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/game');
+                ),
+
+                const Spacer(),
+
+                // Buttons
+                _MainButton(
+                  label: 'START SIMULATION',
+                  onTap: () {
+                    Navigator.pushNamed(context, '/mission');
                   },
-                  child: const Text(
-                    'START SIMULATION',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
 
-              const SizedBox(height: 16),
+                _MainButton(
+                  label: 'MISSION BRIEF',
+                  onTap: () {
+                    Navigator.pushNamed(context, '/mission');
+                  },
+                ),
+                const SizedBox(height: 16),
 
-              // Mission Brief button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(
-                      color: Colors.tealAccent,
-                      width: 2,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                      horizontal: 20,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
+                _MainButton(
+                  label: 'ABOUT / PURPOSE',
+                  onTap: () {
                     Navigator.pushNamed(context, '/about');
                   },
-                  child: const Text(
-                    'MISSION BRIEF',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.tealAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+
+                const Spacer(),
+
+                // Footer
+                const Text(
+                  'Prototype build • Educational use\nNot flight-certified',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white24,
+                    height: 1.4,
+                    letterSpacing: 0.5,
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 40),
-
-              // Footer / credit line
-              const Text(
-                'Team AURORA UAE',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.white24,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+class _MainButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _MainButton({required this.label, required this.onTap, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        decoration: BoxDecoration(
+          color: Colors.tealAccent.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.tealAccent.shade400.withOpacity(0.5),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.tealAccent.shade400.withOpacity(0.2),
+              blurRadius: 20,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Colors.tealAccent.shade400,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
