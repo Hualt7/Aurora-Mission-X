@@ -19,18 +19,19 @@ class JustitiaQuestApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF000011),
-        fontFamily: 'Roboto',
+        scaffoldBackgroundColor: const Color(0xFF0A0F1A),
+        fontFamily: 'Orbitron',
         useMaterial3: false,
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF00FFFF), // neon cyan
-          secondary: Color(0xFF0099FF), // neon blue
+          primary: Color(0xFF00E0FF),
+          secondary: Color(0xFF00B8CC),
+          background: Color(0xFF0A0F1A),
         ),
         textTheme: const TextTheme(
           headlineLarge: TextStyle(
             fontFamily: 'Orbitron',
             fontSize: 28,
-            color: Colors.cyanAccent,
+            color: Color(0xFF00E0FF),
             letterSpacing: 1.5,
             fontWeight: FontWeight.w600,
           ),
