@@ -143,47 +143,59 @@ class LanderGame extends FlameGame {
     // Movement
     lander.position += velocity * dt;
 
-    // Ground collision - check if lander bottom touches or goes below pad top
-    final landerBottom = lander.position.y + lander.size.y;
-    final padTop = landingPad.position.y;
-    
-    if (landerBottom >= padTop) {
-      // Clamp lander position so it sits on the pad, not inside it
-      lander.position.y = padTop - lander.size.y;
-      
-      // Stop vertical velocity
-      velocity.y = 0;
-      
-      // Check for landing success
-      final impactSpeed = velocity.y.abs();
-      final landerCenterX = lander.position.x + lander.size.x / 2;
-      final withinPad = (landerBottom - padTop).abs() < 10 &&
-          landerCenterX > landingPad.position.x &&
-          landerCenterX < landingPad.position.x + landingPad.size.x;
+    // --- GROUND / PAD COLLISION CHECK ---
+    final double groundY = size.y - 60;
+    final double padTop = landingPad.position.y;
+    final double padLeft = landingPad.position.x;
+    final double padRight = landingPad.position.x + landingPad.size.x;
+    final double landerBottom = lander.position.y + lander.size.y;
+    final double landerCenterX = lander.position.x + (lander.size.x / 2);
+    final bool onPadHorizontally = landerCenterX >= padLeft && landerCenterX <= padRight;
 
-      if (impactSpeed < 50 && withinPad && usedThrust) {
+    if (!gameEnded && landerBottom >= padTop) {
+      // Calculate impact speed BEFORE modifying anything
+      final double impactSpeed = velocity.y.abs();
+
+      // Determine if actually touching the pad vs ground
+      final bool actuallyOnPad = onPadHorizontally && landerBottom <= padTop + 20;
+
+      // Tuning thresholds
+      const double perfectSpeedLimit = 50; // must be under this for PERFECT
+      const double safeSpeedLimit = 80;    // must be under this for SAFE
+
+      // Decide result
+      if (impactSpeed <= perfectSpeedLimit && actuallyOnPad && usedThrust) {
         gameResult = "🎯 PERFECT LANDING +10 PTS";
         score += 10;
-        // FlameAudio.play('success.mp3');
-        flashColor = Colors.greenAccent.withOpacity(0.3);
-        flashTimer = 0.5;
-      } else if (impactSpeed < 50) {
+      } else if (impactSpeed <= safeSpeedLimit) {
         gameResult = "LANDED SAFE ✅";
-        // FlameAudio.play('success.mp3');
-        flashColor = Colors.greenAccent.withOpacity(0.3);
-        flashTimer = 0.5;
       } else {
         gameResult = "CRASHED ❌";
-        lander.paint.color = Colors.redAccent;
-        // FlameAudio.play('crash.mp3');
-        flashColor = Colors.redAccent.withOpacity(0.4);
-        flashTimer = 0.5;
       }
 
+      // Flash color feedback based on result
+      if (gameResult.startsWith("🎯") || gameResult.startsWith("LANDED")) {
+        flashColor = Colors.greenAccent.withOpacity(0.3);
+      } else {
+        flashColor = Colors.redAccent.withOpacity(0.4);
+      }
+      flashTimer = 0.5;
+
+      // Stop movement now that we've "landed"
       gameEnded = true;
-      resultText.text = gameResult;
       velocity = Vector2.zero();
-      
+      angularVelocity = 0;
+
+      // Snap the lander to the correct position
+      if (onPadHorizontally) {
+        lander.position.y = padTop - lander.size.y; // sit on pad
+      } else if (landerBottom >= groundY) {
+        lander.position.y = groundY - lander.size.y; // sit on ground
+      }
+
+      // Show the result on screen
+      resultText.text = gameResult;
+
       // Stop engine sound when landing
       if (engineActive) {
         engineActive = false;

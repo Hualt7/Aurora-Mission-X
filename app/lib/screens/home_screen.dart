@@ -1,103 +1,137 @@
 import 'package:flutter/material.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final titleStyle = TextStyle(
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-      color: Colors.tealAccent.shade400,
-      letterSpacing: 1.5,
-    );
-
-    const subtitleStyle = TextStyle(
-      fontSize: 14,
-      color: Colors.white54,
-      letterSpacing: 0.5,
-    );
-
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color(0xFF0A0A16),
-            Color(0xFF000000),
+            Color(0xFF2D1B4E),  // Deep purple
+            Color(0xFF1E3A5F),  // Navy blue
+            Color(0xFF0A1F3D),  // Dark blue
+            Color(0xFF0F1B2E),  // Very dark blue
           ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+          stops: [0.0, 0.3, 0.7, 1.0],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
+          child: Center(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Header / Title
-                Text('JUSTITIA QUEST', style: titleStyle),
-                const SizedBox(height: 8),
-                const Text(
-                  'UAE Lander Training Simulator',
-                  style: subtitleStyle,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Team AURORA UAE',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white24,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-
-                const Spacer(),
-
-                // Buttons
-                _MainButton(
-                  label: 'START SIMULATION',
-                  onTap: () {
-                    Navigator.pushNamed(context, '/mission');
+                // Pulsing title with neon cyan aura
+                AnimatedBuilder(
+                  animation: _pulseController,
+                  builder: (context, child) {
+                    final pulseValue = _pulseController.value;
+                    final glowOpacity = 0.3 + (pulseValue * 0.2);
+                    final textOpacity = 0.9 + (pulseValue * 0.1);
+                    
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Outer glow shadow
+                        Text(
+                          'AURORA MISSION X',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            foreground: Paint()
+                              ..style = PaintingStyle.stroke
+                              ..strokeWidth = 2
+                              ..color = Colors.cyanAccent.withOpacity(glowOpacity),
+                            shadows: [
+                              Shadow(
+                                color: Colors.cyanAccent.withOpacity(glowOpacity),
+                                blurRadius: 20,
+                              ),
+                              Shadow(
+                                color: Colors.cyanAccent.withOpacity(glowOpacity * 0.5),
+                                blurRadius: 40,
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Main text with opacity pulse
+                        Text(
+                          'AURORA MISSION X',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white.withOpacity(textOpacity),
+                            letterSpacing: 3,
+                          ),
+                        ),
+                      ],
+                    );
                   },
                 ),
-                const SizedBox(height: 16),
-
-                _MainButton(
-                  label: 'MISSION BRIEF',
+                
+                const SizedBox(height: 60),
+                
+                // Start Mission button
+                _GlowButton(
+                  label: 'Start Mission',
+                  emoji: '🚀',
                   onTap: () {
-                    Navigator.pushNamed(context, '/mission');
+                    Navigator.pushNamed(context, '/game');
                   },
+                  isPrimary: true,
                 ),
-                const SizedBox(height: 16),
-
-                _MainButton(
-                  label: 'ABOUT / PURPOSE',
-                  onTap: () {
-                    Navigator.pushNamed(context, '/about');
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                _ArModeButton(
+                
+                const SizedBox(height: 20),
+                
+                // AR Mode button
+                _GlowButton(
+                  label: 'AR Mode',
+                  emoji: '🛰️',
                   onTap: () {
                     Navigator.pushNamed(context, '/ar');
                   },
+                  isPrimary: false,
                 ),
-
-                const Spacer(),
-
-                // Footer
-                const Text(
-                  'Prototype build • Educational use\nNot flight-certified',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white24,
-                    height: 1.4,
-                    letterSpacing: 0.5,
-                  ),
+                
+                const SizedBox(height: 40),
+                
+                // About button
+                _GlowButton(
+                  label: 'About',
+                  emoji: 'ℹ️',
+                  onTap: () {
+                    Navigator.pushNamed(context, '/about');
+                  },
+                  isPrimary: false,
                 ),
               ],
             ),
@@ -108,91 +142,64 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _MainButton extends StatelessWidget {
+class _GlowButton extends StatelessWidget {
   final String label;
+  final String emoji;
   final VoidCallback onTap;
-  const _MainButton({required this.label, required this.onTap, super.key});
+  final bool isPrimary;
+
+  const _GlowButton({
+    required this.label,
+    required this.emoji,
+    required this.onTap,
+    required this.isPrimary,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final buttonColor = isPrimary ? Colors.cyanAccent : Colors.blueAccent;
+    
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
         decoration: BoxDecoration(
-          color: Colors.tealAccent.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(12),
+          color: buttonColor.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(30),
           border: Border.all(
-            color: Colors.tealAccent.shade400.withOpacity(0.5),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.tealAccent.shade400.withOpacity(0.2),
-              blurRadius: 20,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Colors.tealAccent.shade400,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.1,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ArModeButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _ArModeButton({required this.onTap, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Colors.cyanAccent.withOpacity(0.6),
+            color: buttonColor,
             width: 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.cyanAccent.withOpacity(0.15),
-              blurRadius: 15,
-              spreadRadius: 1,
+              color: buttonColor.withOpacity(0.5),
+              blurRadius: 20,
+              spreadRadius: 3,
+            ),
+            BoxShadow(
+              color: buttonColor.withOpacity(0.3),
+              blurRadius: 40,
+              spreadRadius: 5,
             ),
           ],
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.camera_outlined,
-              color: Colors.cyanAccent,
-              size: 20,
+            Text(
+              emoji,
+              style: const TextStyle(fontSize: 24),
             ),
             const SizedBox(width: 12),
             Text(
-              'AR MODE',
+              label,
               style: TextStyle(
-                color: Colors.cyanAccent,
+                fontFamily: 'Orbitron',
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
+                fontWeight: FontWeight.w700,
+                color: buttonColor,
+                letterSpacing: 1.5,
               ),
             ),
           ],
@@ -201,4 +208,5 @@ class _ArModeButton extends StatelessWidget {
     );
   }
 }
+
 

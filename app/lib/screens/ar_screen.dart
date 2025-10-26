@@ -13,155 +13,52 @@ class ArScreen extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF1A1A40),
-              Color(0xFF000010),
-              Colors.black,
+              Color(0xFF001122),
+              Color(0xFF000033),
+              Color(0xFF000011),
             ],
           ),
         ),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
+          child: Center(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Top section with title and subtitle
-                Column(
-                  children: [
-                    const SizedBox(height: 40),
-                    const Text(
-                      'AR Inspection Mode',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Soon you\'ll be able to place the Justitia lander on any surface in the real world and walk around it.',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 18,
-                        height: 1.4,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-                
-                // AR Camera Preview Placeholder
-                Expanded(
-                  child: Center(
-                    child: Container(
-                      width: double.infinity,
-                      height: 300,
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
-                          width: 2,
-                        ),
-                      ),
-                      child: Stack(
-                        children: [
-                          // AR Targeting Reticle
-                          Center(
-                            child: Container(
-                              width: 80,
-                              height: 80,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.cyanAccent,
-                                  width: 2,
-                                ),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.center_focus_strong,
-                                  color: Colors.cyanAccent,
-                                  size: 32,
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Corner brackets for AR effect
-                          Positioned(
-                            top: 20,
-                            left: 20,
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  top: BorderSide(color: Colors.cyanAccent, width: 2),
-                                  left: BorderSide(color: Colors.cyanAccent, width: 2),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 20,
-                            right: 20,
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  top: BorderSide(color: Colors.cyanAccent, width: 2),
-                                  right: BorderSide(color: Colors.cyanAccent, width: 2),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 20,
-                            left: 20,
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(color: Colors.cyanAccent, width: 2),
-                                  left: BorderSide(color: Colors.cyanAccent, width: 2),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 20,
-                            right: 20,
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(color: Colors.cyanAccent, width: 2),
-                                  right: BorderSide(color: Colors.cyanAccent, width: 2),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                // Camera icon placeholder
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.cyanAccent.withOpacity(0.4),
+                      width: 3,
                     ),
                   ),
+                  child: const Icon(
+                    Icons.camera_alt_outlined,
+                    size: 60,
+                    color: Colors.cyanAccent,
+                  ),
                 ),
-                
-                // Bottom description
+                const SizedBox(height: 40),
+                const Text(
+                  'AR Mode',
+                  style: TextStyle(
+                    color: Colors.cyanAccent,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 const Padding(
-                  padding: EdgeInsets.only(bottom: 20),
+                  padding: EdgeInsets.symmetric(horizontal: 40),
                   child: Text(
-                    'This feature uses augmented reality to teach UAE students real spacecraft hardware.',
+                    'AR camera functionality will be implemented here',
                     style: TextStyle(
                       color: Colors.white60,
-                      fontSize: 14,
-                      height: 1.3,
+                      fontSize: 16,
                     ),
                     textAlign: TextAlign.center,
                   ),
