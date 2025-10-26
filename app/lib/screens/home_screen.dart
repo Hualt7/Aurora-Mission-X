@@ -79,6 +79,13 @@ class HomeScreen extends StatelessWidget {
                     Navigator.pushNamed(context, '/about');
                   },
                 ),
+                const SizedBox(height: 16),
+
+                _ArModeButton(
+                  onTap: () {
+                    Navigator.pushNamed(context, '/ar');
+                  },
+                ),
 
                 const Spacer(),
 
@@ -138,6 +145,57 @@ class _MainButton extends StatelessWidget {
               letterSpacing: 1.1,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArModeButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _ArModeButton({required this.onTap, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.cyanAccent.withOpacity(0.6),
+            width: 2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.cyanAccent.withOpacity(0.15),
+              blurRadius: 15,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.camera_outlined,
+              color: Colors.cyanAccent,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'AR MODE',
+              style: TextStyle(
+                color: Colors.cyanAccent,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'game/lander_game.dart';
 import 'screens/home_screen.dart';
 import 'screens/about_screen.dart';
 import 'screens/mission_brief_screen.dart';
+import 'screens/ar_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,7 @@ class JustitiaQuestApp extends StatelessWidget {
         '/': (context) => const HomeScreen(),
         '/mission': (context) => const MissionBriefScreen(),
         '/about': (context) => const AboutScreen(),
+        '/ar': (context) => const ArScreen(),
         '/game': (context) {
           final game = LanderGame();
 
