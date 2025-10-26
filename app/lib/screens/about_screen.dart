@@ -9,14 +9,12 @@ class AboutScreen extends StatelessWidget {
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color(0xFF2D1B4E),  // Deep purple
-            Color(0xFF1E3A5F),  // Navy blue
             Color(0xFF0A1F3D),  // Dark blue
-            Color(0xFF0F1B2E),  // Very dark blue
+            Color(0xFF000033),  // Very dark blue
+            Color(0xFF000011),  // Near black
           ],
-          stops: [0.0, 0.3, 0.7, 1.0],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
       ),
       child: Scaffold(
@@ -34,7 +32,7 @@ class AboutScreen extends StatelessWidget {
                     fontFamily: 'Orbitron',
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: Colors.cyanAccent,
                     letterSpacing: 2,
                     shadows: [
                       Shadow(

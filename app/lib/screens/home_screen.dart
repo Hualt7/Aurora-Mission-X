@@ -124,9 +124,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 
                 const SizedBox(height: 40),
                 
-                // About button
+                // About / Credits button
                 _GlowButton(
-                  label: 'About',
+                  label: 'About / Credits',
                   emoji: 'ℹ️',
                   onTap: () {
                     Navigator.pushNamed(context, '/about');
