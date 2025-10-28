@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
 import '../game/lander_game.dart';
+import '../models/mission_config.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  final MissionConfig mission;
+
+  const GameScreen({
+    super.key,
+    required this.mission,
+  });
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -16,6 +22,7 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
     game = LanderGame(
+      mission: widget.mission,
       onMissionEnd: () {
         // Player landed/crashed. Mission is finished.
         setState(() {
@@ -188,99 +195,180 @@ class _GameScreenState extends State<GameScreen> {
                 ),
               ),
 
-              // EXIT BUTTON (always visible)
-              Positioned(
-                left: 16,
-                bottom: 150,
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pop(context);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xCC0A0F1A),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFF00E0FF),
-                        width: 1.2,
+              // EXIT BUTTON (only visible when mission finished)
+              if (game.missionFinished)
+                Positioned(
+                  left: 16,
+                  bottom: 150,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF00E0FF).withOpacity(0.6),
-                          blurRadius: 14,
-                          spreadRadius: 2,
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC0A0F1A),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFF00E0FF),
+                          width: 1.2,
                         ),
-                      ],
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.arrow_back,
-                          color: Color(0xFF00E0FF),
-                          size: 18,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'EXIT',
-                          style: TextStyle(
-                            color: Color(0xFF00E0FF),
-                            fontFamily: 'Orbitron',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.1,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF00E0FF).withOpacity(0.6),
+                            blurRadius: 14,
+                            spreadRadius: 2,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF00E0FF),
+                            size: 18,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'EXIT',
+                            style: TextStyle(
+                              color: Color(0xFF00E0FF),
+                              fontFamily: 'Orbitron',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-              // RETRY MISSION BUTTON (centered below result)
+              // RESULT OVERLAY (centered, vertical layout)
               if (game.missionFinished)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: MediaQuery.of(context).size.height / 2 - 80, // centerish placement
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: () {
-                        _handleRetry();
-                      },
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.black.withOpacity(0.3), // semi-transparent backdrop
+                    child: Center(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
                           color: const Color(0xCC0A0F1A),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: const Color(0xFF00E0FF),
-                            width: 1.3,
+                            color: const Color(0xFF00E0FF).withOpacity(0.5),
+                            width: 1.5,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.5),
-                              blurRadius: 12,
-                              spreadRadius: 1,
+                              color: const Color(0xFF00E0FF).withOpacity(0.3),
+                              blurRadius: 20,
+                              spreadRadius: 2,
                             ),
                           ],
                         ),
-                        child: const Text(
-                          "RETRY MISSION",
-                          style: TextStyle(
-                            color: Color(0xFF00E0FF),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Orbitron',
-                            letterSpacing: 1.1,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Big result line (CRASHED ❌ / LANDED SAFE ✅)
+                            Text(
+                              game.resultTitle,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Orbitron',
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            
+                            const SizedBox(height: 8),
+                            
+                            // Subtitle
+                            Text(
+                              game.resultSubtitle,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 16,
+                                fontFamily: 'Orbitron',
+                                letterSpacing: 1.2,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            
+                            const SizedBox(height: 16),
+                            
+                            // Stats (Impact Speed / Fuel Remaining)
+                            Text(
+                              game.resultStats,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 14,
+                                fontFamily: 'Orbitron',
+                                height: 1.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            
+                            const SizedBox(height: 16),
+                            
+                            // Coaching line
+                            Text(
+                              game.resultAdvice,
+                              style: const TextStyle(
+                                color: Color(0xFF00E0FF),
+                                fontSize: 13,
+                                fontFamily: 'Orbitron',
+                                height: 1.4,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            
+                            const SizedBox(height: 24),
+                            
+                            // RETRY MISSION button
+                            GestureDetector(
+                              onTap: () {
+                                _handleRetry();
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xCC0A0F1A),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0xFF00E0FF),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                      blurRadius: 12,
+                                      spreadRadius: 1,
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  "RETRY MISSION",
+                                  style: TextStyle(
+                                    color: Color(0xFF00E0FF),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Orbitron',
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

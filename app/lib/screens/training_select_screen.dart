@@ -1,61 +1,14 @@
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
-import '../widgets/aurora_button.dart';
+import '../data/missions.dart';
+import '../models/mission_config.dart';
+import 'stage_brief_screen.dart';
 
-class TrainingSelectScreen extends StatefulWidget {
+class TrainingSelectScreen extends StatelessWidget {
   const TrainingSelectScreen({super.key});
 
-  @override
-  State<TrainingSelectScreen> createState() => _TrainingSelectScreenState();
-}
-
-class _TrainingSelectScreenState extends State<TrainingSelectScreen> {
-  final List<Map<String, dynamic>> _missions = [
-    {
-      'stage': 1,
-      'title': 'Basic Descent',
-      'description': 'Learn to control thrust and slow your fall',
-      'difficulty': 1,
-    },
-    {
-      'stage': 2,
-      'title': 'Rotation Control',
-      'description': 'Keep the lander upright while descending',
-      'difficulty': 1,
-    },
-    {
-      'stage': 3,
-      'title': 'Precision Pad Landing',
-      'description': 'Touch down on the target zone',
-      'difficulty': 2,
-    },
-    {
-      'stage': 4,
-      'title': 'Low Fuel Survival',
-      'description': 'Land with limited fuel',
-      'difficulty': 2,
-    },
-    {
-      'stage': 5,
-      'title': 'Hazard Dodge',
-      'description': 'Avoid rocks and debris while landing',
-      'difficulty': 3,
-    },
-    {
-      'stage': 6,
-      'title': 'Wind Drift Compensation',
-      'description': 'Fight side push to stay on target',
-      'difficulty': 3,
-    },
-    {
-      'stage': 7,
-      'title': 'Night Landing',
-      'description': 'Land in low visibility',
-      'difficulty': 3,
-    },
-  ];
-
   String _getDifficultyDots(int difficulty) {
+    // difficulty: 1,2,3 -> "●○○", "●●○", "●●●"
     return '●' * difficulty + '○' * (3 - difficulty);
   }
 
@@ -76,7 +29,7 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Header with back button
+              // ========== HEADER ROW WITH BACK ==========
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
@@ -123,7 +76,7 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> {
                 ),
               ),
 
-              // Title and subtitle
+              // ========== TITLE / SUBTITLE ==========
               const AuroraTitle(
                 text: 'Training Program',
                 fontSize: 28,
@@ -137,38 +90,42 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> {
                   color: Colors.white70,
                   letterSpacing: 1,
                 ),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
 
-              // Mission cards list
+              // ========== LIST OF MISSIONS ==========
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _missions.length,
+                  itemCount: missions.length,
                   itemBuilder: (context, index) {
-                    final mission = _missions[index];
+                    final MissionConfig missionConfig = missions[index];
+
                     return _MissionCard(
-                      stage: mission['stage'] as int,
-                      title: mission['title'] as String,
-                      description: mission['description'] as String,
-                      difficulty: mission['difficulty'] as int,
-                      difficultyDots: _getDifficultyDots(
-                        mission['difficulty'] as int,
-                      ),
+                      mission: missionConfig,
+                      difficultyDots:
+                          _getDifficultyDots(_difficultyForStage(missionConfig)),
                       onStart: () {
-                        Navigator.pushNamed(context, '/game');
+                        // go to stage brief, passing this mission
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                StageBriefScreen(mission: missionConfig),
+                          ),
+                        );
                       },
                     );
                   },
                 ),
               ),
 
-              // Footer
+              // ========== FOOTER ==========
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    // cannot be const because of .withOpacity()
                     Text(
                       'Created by Team AURORA UAE (Husain & Hoor)',
                       style: TextStyle(
@@ -180,8 +137,6 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
-
-                    // also cannot use white40, we fake it with opacity
                     Text(
                       'Powered by Flutter + Flame',
                       style: TextStyle(
@@ -201,21 +156,27 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> {
       ),
     );
   }
+
+  /// simple mapping for UI dots:
+  /// stage 1-2 => easy (1 dot)
+  /// stage 3-4 => medium (2 dots)
+  /// stage 5-7 => hard (3 dots)
+  int _difficultyForStage(MissionConfig m) {
+    if (m.stage <= 2) return 1;
+    if (m.stage <= 4) return 2;
+    return 3;
+  }
 }
 
+// ========================= CARD WIDGET =========================
+
 class _MissionCard extends StatefulWidget {
-  final int stage;
-  final String title;
-  final String description;
-  final int difficulty;
+  final MissionConfig mission;
   final String difficultyDots;
   final VoidCallback onStart;
 
   const _MissionCard({
-    required this.stage,
-    required this.title,
-    required this.description,
-    required this.difficulty,
+    required this.mission,
     required this.difficultyDots,
     required this.onStart,
   });
@@ -226,7 +187,7 @@ class _MissionCard extends StatefulWidget {
 
 class _MissionCardState extends State<_MissionCard>
     with SingleTickerProviderStateMixin {
-  bool _isHovered = false;
+  bool _isPressed = false;
   late AnimationController _glowController;
   late Animation<double> _glowAnimation;
 
@@ -254,15 +215,17 @@ class _MissionCardState extends State<_MissionCard>
 
   @override
   Widget build(BuildContext context) {
+    final mission = widget.mission;
+
     return AnimatedBuilder(
       animation: _glowAnimation,
-      builder: (context, child) {
-        final glowOpacity = _isHovered ? _glowAnimation.value : 0.3;
+      builder: (context, _) {
+        final glowOpacity = _isPressed ? _glowAnimation.value : 0.3;
 
         return GestureDetector(
-          onTapDown: (_) => setState(() => _isHovered = true),
-          onTapUp: (_) => setState(() => _isHovered = false),
-          onTapCancel: () => setState(() => _isHovered = false),
+          onTapDown: (_) => setState(() => _isPressed = true),
+          onTapUp: (_) => setState(() => _isPressed = false),
+          onTapCancel: () => setState(() => _isPressed = false),
           child: Container(
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(16),
@@ -276,51 +239,49 @@ class _MissionCardState extends State<_MissionCard>
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF00E0FF).withOpacity(glowOpacity),
-                  blurRadius: _isHovered ? 16 : 8,
-                  spreadRadius: _isHovered ? 2 : 0,
+                  blurRadius: _isPressed ? 16 : 8,
+                  spreadRadius: _isPressed ? 2 : 0,
                 ),
               ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Stage + title row
+                // top row: "Stage X" + Title + dots
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'Stage ',
-                          style: TextStyle(
-                            fontFamily: 'Orbitron',
-                            fontSize: 12,
-                            color: Colors.white60,
-                            letterSpacing: 1,
+                    // left block: Stage + Title (wrapped so no overflow)
+                    Expanded(
+                      child: Wrap(
+                        runSpacing: 4,
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Stage ${mission.stage}',
+                            style: const TextStyle(
+                              fontFamily: 'Orbitron',
+                              fontSize: 12,
+                              color: Colors.white60,
+                              letterSpacing: 1,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${widget.stage}',
-                          style: const TextStyle(
-                            fontFamily: 'Orbitron',
-                            fontSize: 12,
-                            color: Colors.white60,
-                            letterSpacing: 1,
+                          Text(
+                            mission.title,
+                            style: const TextStyle(
+                              fontFamily: 'Orbitron',
+                              fontSize: 18,
+                              color: Color(0xFF00E0FF),
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.title,
-                          style: const TextStyle(
-                            fontFamily: 'Orbitron',
-                            fontSize: 18,
-                            color: Color(0xFF00E0FF),
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+
+                    // right block: difficulty dots
                     Text(
                       widget.difficultyDots,
                       style: const TextStyle(
@@ -328,15 +289,16 @@ class _MissionCardState extends State<_MissionCard>
                         fontSize: 14,
                         color: Color(0xFF00E0FF),
                       ),
+                      textAlign: TextAlign.right,
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
-                // Description
+                // mission objective/description
                 Text(
-                  widget.description,
+                  mission.objective,
                   style: const TextStyle(
                     fontFamily: 'Orbitron',
                     fontSize: 13,
@@ -345,9 +307,9 @@ class _MissionCardState extends State<_MissionCard>
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
-                // START button
+                // START button aligned right
                 Align(
                   alignment: Alignment.centerRight,
                   child: GestureDetector(

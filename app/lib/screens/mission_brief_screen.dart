@@ -10,12 +10,12 @@ class MissionBriefScreen extends StatefulWidget {
 
 class _MissionBriefScreenState extends State<MissionBriefScreen> {
   final List<String> _dialogueLines = [
-    'AURORA_AI > Welcome, Cadet. You are entering Aurora Mission X.',
-    'AURORA_AI > Your assignment: perform precision landings on hostile terrain to support UAE deep space operations.',
-    'AURORA_AI > A hard landing can destroy cargo, waste fuel, or end a mission.',
-    'AURORA_AI > We will train you to descend, control rotation, and land on target pads using minimal fuel.',
-    'AURORA_AI > Do not panic-burn your thrusters. Control is more important than power.',
-    'AURORA_AI > Tap BEGIN TRAINING when ready.',
+    'AURORA_AI · Welcome, Cadet. You are entering Aurora Mission X.',
+    'AURORA_AI · Your assignment: perform precision landings on hostile terrain to support UAE deep space operations.',
+    'AURORA_AI · A hard landing can destroy cargo, waste fuel, or end a mission.',
+    'AURORA_AI · We will train you to descend, control rotation, and land on target pads using minimal fuel.',
+    'AURORA_AI · Do not panic-burn your thrusters. Control is more important than power.',
+    'AURORA_AI · Tap BEGIN TRAINING when ready.',
   ];
 
   final List<bool> _visibleLines = [];
