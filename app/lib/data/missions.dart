@@ -58,7 +58,7 @@ final List<MissionConfig> missions = [
     startingFuel: 70,
     windX: 0,
     nightMode: false,
-    hazardsEnabled: false,
+    hazardsEnabled: true,
   ),
 
   // Stage 6: Wind Drift Compensation

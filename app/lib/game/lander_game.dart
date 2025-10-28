@@ -6,6 +6,7 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../models/mission_config.dart';
+import 'hazard_manager.dart';
 
 // NOTE: Flame 1.33.0 doesn't support TapDetector mixin
 // Tap-to-retry will be handled in the Flutter UI layer (game_screen.dart)
@@ -23,6 +24,7 @@ class LanderGame extends FlameGame {
   late RectangleComponent lander;
   late RectangleComponent landingPad;
   late TextComponent hudText;
+  HazardManager? hazardManager;
   
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
@@ -49,10 +51,29 @@ class LanderGame extends FlameGame {
   bool gameEnded = false;
   int score = 0;
   bool missionFinished = false;
+  double elapsedTime = 0.0;
+  
+  // WIND state
+  double currentWindX = 0.0;        // actual wind applied right now
+  double _windTargetX = 0.0;        // where the wind is trying to go
+  double _windTimer = 0.0;          // time accumulator for gust logic
   
   // landing result tracking
   String? landingResult; // "LANDED SAFE", "CRASHED", "LANDED OFF TARGET"
+  String? resultTitleOverride; // For special cases like "HIT HAZARD ❌"
   double impactSpeed = 0;
+  double lastImpactSpeed = 0.0;
+  
+  // store last result info for overlay
+  String lastImpactSpeedText = "";
+  String lastFuelRemainingText = "";
+  String lastAdviceText = "";
+  
+  // Private fields for final result data
+  String _finalSubtitle = '';
+  String _finalAdvice = '';
+  double _finalImpactSpeed = 0.0;
+  double _finalFuelAtEnd = 0.0;
 
   // input state
   bool leftPressed = false;
@@ -61,6 +82,9 @@ class LanderGame extends FlameGame {
 
   // loading state
   bool isLoaded = false;
+
+  // Helper getter for night mode readability
+  bool get isNight => mission.nightMode == true;
 
   @override
   Future<void> onLoad() async {
@@ -109,10 +133,42 @@ class LanderGame extends FlameGame {
           ],
         ),
     );
+
+    if (isNight) {
+      landingPad.paint = Paint()
+        ..shader = ui.Gradient.radial(
+          // center of glow
+          ui.Offset(landingPad.size.x / 2, landingPad.size.y / 2),
+          // radius of glow
+          landingPadWidth * 1.2,
+          // colors inner→outer
+          const [
+            Color(0xFF00E0FF),   // bright cyan core
+            Color(0x5500E0FF),   // softer cyan halo
+            Color(0x0000E0FF),   // fade to transparent
+          ],
+          // stops
+          [0.0, 0.4, 1.0],
+        );
+    }
+
     add(landingPad);
 
     // Initialize fuel from mission config
     fuel = mission.startingFuel;
+
+    // Initialize wind from mission config
+    currentWindX = mission.windX;
+    _windTargetX = mission.windX;
+    _windTimer = 0.0;
+
+    // Initialize hazard manager if hazards are enabled
+    if (mission.hazardsEnabled) {
+      hazardManager = HazardManager(
+        gameRefSize: size,
+        groundY: groundY,
+      );
+    }
 
     // Mark as loaded
     isLoaded = true;
@@ -128,6 +184,9 @@ class LanderGame extends FlameGame {
     // Don't update if game ended
     if (gameEnded) return;
 
+    // Track elapsed time
+    elapsedTime += dt;
+
     // Apply rotation input
     if (leftPressed) angularVelocity -= rotationForce * dt;
     if (rightPressed) angularVelocity += rotationForce * dt;
@@ -137,9 +196,32 @@ class LanderGame extends FlameGame {
 
     // Apply gravity from mission config
     velocity.y += mission.gravity * dt;
-    
-    // Apply wind from mission config
-    velocity.x += mission.windX * dt;
+
+    // --- WIND / DRIFT SIMULATION ---
+    if (mission.windX != 0 && !gameEnded) {
+      // advance timer
+      _windTimer += dt;
+
+      // every ~2 seconds, pick a new wind target around mission.windX
+      if (_windTimer > 2.0) {
+        _windTimer = 0.0;
+        // pick a new gust target within +/- 20% of mission.windX
+        final base = mission.windX;
+        final variation = (base.abs() * 0.2); // 20% wiggle
+        final randSign = (math.Random().nextBool() ? 1.0 : -1.0);
+        final offset = math.Random().nextDouble() * variation * randSign;
+        _windTargetX = base + offset;
+      }
+
+      // smoothly move currentWindX toward _windTargetX
+      // (like lerp each frame)
+      const windResponse = 1.5; // how fast it follows target
+      currentWindX = ui.lerpDouble(currentWindX, _windTargetX, dt * windResponse)!;
+
+      // apply wind as horizontal acceleration
+      // feels like "the air is pushing me sideways"
+      velocity.x += currentWindX * dt;
+    }
 
     // Apply thrust
     if (thrustPressed && fuel > 0) {
@@ -148,9 +230,26 @@ class LanderGame extends FlameGame {
       velocity.x += thrustX * dt;
       velocity.y += thrustY * dt;
       fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
-      lander.paint.color = Colors.orangeAccent;
+
+      // visual color when thrusting
+      if (isNight) {
+        // warm engine glow in the dark
+        lander.paint.color = const Color(0xFFFFC15A); // soft amber
+        lander.paint.maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.outer, 12);
+      } else {
+        lander.paint.color = Colors.orangeAccent;
+        lander.paint.maskFilter = null;
+      }
     } else {
-      lander.paint.color = Colors.white;
+      // idle color
+      if (isNight) {
+        // muted cyan so you can still see the craft at night
+        lander.paint.color = const Color(0xFF00E0FF);
+        lander.paint.maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.outer, 12);
+      } else {
+        lander.paint.color = Colors.white;
+        lander.paint.maskFilter = null;
+      }
     }
 
     // Apply horizontal friction
@@ -159,6 +258,33 @@ class LanderGame extends FlameGame {
 
     // Update position
     lander.position += velocity * dt;
+
+    // --- HAZARD COLLISION CHECK ---
+    hazardManager?.step(dt);
+
+    if (!gameEnded && mission.hazardsEnabled && hazardManager != null) {
+      // Build lander rect for AABB collision
+      final landerRect = Rect.fromLTWH(
+        lander.position.x,
+        lander.position.y,
+        lander.size.x,
+        lander.size.y,
+      );
+
+      final hit = hazardManager!.checkLanderCollision(landerRect);
+
+      if (hit) {
+        lastImpactSpeed = velocity.length; // total speed on hit
+        _finalizeResult(
+          title: "HIT HAZARD ❌",
+          subtitle: "Collision detected",
+          advice: "Avoid incoming debris. Stay mobile and don't hover under rocks.",
+          awardScore: false,
+          landedOnPad: false,
+        );
+        return; // stop running landing logic this frame
+      }
+    }
 
     // Landing collision calculations
     final double groundY = size.y - uiControlHeight - groundHeight;
@@ -182,23 +308,29 @@ class LanderGame extends FlameGame {
       // snap to sit exactly on top of the pad
       lander.position.y = padTopY - lander.size.y;
 
-      impactSpeed = velocity.y.abs();
+      final impactSpeedValue = velocity.y.abs();
+      lastImpactSpeed = impactSpeedValue;
 
-      if (impactSpeed < safeLandingSpeed) {
-        landingResult = "LANDED SAFE";
-        score += 10;
+      if (impactSpeedValue < safeLandingSpeed) {
+        // safe ON PAD
+        _finalizeResult(
+          title: "LANDED SAFE ✅",
+          subtitle: "Landing successful",
+          advice: "Excellent control. Pad touchdown confirmed.",
+          awardScore: true,
+          landedOnPad: true,
+        );
       } else {
-        landingResult = "CRASHED";
+        // too fast ON PAD, still a crash
+        _finalizeResult(
+          title: "CRASHED ❌",
+          subtitle: "Hard impact",
+          advice: "Reduce vertical speed before touchdown.",
+          awardScore: false,
+          landedOnPad: true,
+        );
       }
-
-      _showSummary();
-      gameEnded = true;
-      missionFinished = true;
-      onMissionEnd?.call();
-
-      // stop motion
-      velocity = Vector2.zero();
-      angularVelocity = 0;
+      return;
     }
 
     // GROUND LANDING CHECK
@@ -206,25 +338,29 @@ class LanderGame extends FlameGame {
       // snap to ground
       lander.position.y = groundY - lander.size.y;
 
-      impactSpeed = velocity.y.abs();
+      final impactSpeedValue = velocity.y.abs();
+      lastImpactSpeed = impactSpeedValue;
 
-      if (impactSpeed < safeLandingSpeed) {
-        // soft touchdown but NOT on pad
-        landingResult = "LANDED OFF TARGET";
-        score += 4;
+      if (impactSpeedValue < safeLandingSpeed) {
+        // safe OFF PAD
+        _finalizeResult(
+          title: "LANDED OFF TARGET 🟡",
+          subtitle: "Safe but off-pad",
+          advice: "Good recovery. Try to reach the cyan pad for full score.",
+          awardScore: true,
+          landedOnPad: false,
+        );
       } else {
-        // slammed too fast
-        landingResult = "CRASHED";
+        // too fast OFF PAD
+        _finalizeResult(
+          title: "CRASHED ❌",
+          subtitle: "Hard impact",
+          advice: "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
+          awardScore: false,
+          landedOnPad: false,
+        );
       }
-
-      _showSummary();
-      gameEnded = true;
-      missionFinished = true;
-      onMissionEnd?.call();
-
-      // freeze motion after deciding
-      velocity = Vector2.zero();
-      angularVelocity = 0;
+      return;
     }
 
     // Update HUD
@@ -233,27 +369,22 @@ class LanderGame extends FlameGame {
 
   @override
   void render(Canvas canvas) {
-    // Draw dark background (darker for night mode)
-    final bgColor = mission.nightMode 
-        ? const Color(0xFF000005)  // almost black for night mode
-        : const Color(0xFF000010);
-    final bgPaint = Paint()..color = bgColor;
+    // 1. draw background / ground / components
+    final bgPaint = Paint()..color = const Color(0xFF000010);
     canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
 
-    // Draw soft radial gradient glow at top (dimmed for night mode)
-    if (!mission.nightMode) {
-      final glowPaint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFF1A1F2A).withOpacity(0.5),
-            const Color(0xFF000010).withOpacity(0.0),
-          ],
-          stops: const [0.0, 0.8],
-        ).createShader(Rect.fromLTWH(0, 0, size.x, size.y * 0.6));
-      canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y * 0.6), glowPaint);
-    }
+    // subtle glow at top
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF1A1F2A).withOpacity(0.5),
+          const Color(0xFF000010).withOpacity(0.0),
+        ],
+        stops: const [0.0, 0.8],
+      ).createShader(Rect.fromLTWH(0, 0, size.x, size.y * 0.6));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y * 0.6), glowPaint);
 
-    // Draw ground strip
+    // ground strip
     final groundPaint = Paint()..color = const Color(0xFF2B2B33);
     canvas.drawRect(
       Rect.fromLTWH(
@@ -265,19 +396,100 @@ class LanderGame extends FlameGame {
       groundPaint,
     );
 
-    // Render all components
+    // draw landingPad, lander, hazards, etc.
     super.render(canvas);
+
+    // Draw hazards after everything else
+    hazardManager?.renderAll(canvas);
+
+    // Draw wind streaks for wind missions
+    if (mission.windX != 0) {
+      final streakPaint = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(0.08)
+        ..strokeWidth = 2.0
+        ..style = PaintingStyle.stroke;
+
+      // draw like 5 translucent diagonal streaks that scroll over time
+      final t = elapsedTime;
+
+      for (int i = 0; i < 5; i++) {
+        final yBase = (i * 40.0 + (t * 30.0)) % (groundY - 40.0);
+        canvas.drawLine(
+          Offset(0, yBase),
+          Offset(size.x * 0.6, yBase - 10),
+          streakPaint,
+        );
+      }
+    }
+
+    // 2. NIGHT OVERLAY
+    if (isNight) {
+      // 2a. faint global dark layer (less aggressive than before)
+      canvas.saveLayer(
+        Rect.fromLTWH(0, 0, size.x, size.y),
+        Paint(),
+      );
+
+      // fill with semi-transparent black
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.x, size.y),
+        Paint()..color = Colors.black.withOpacity(0.6), // was 0.85 = too dark
+      );
+
+      // 2b. spotlight cutout around the lander
+      final spotlightRadius = 160.0; // bigger radius than before
+      final landerCenter = Offset(
+        lander.position.x + lander.size.x / 2,
+        lander.position.y + lander.size.y / 2,
+      );
+
+      final spotlightPaint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            Colors.black.withOpacity(0.9),
+          ],
+          stops: const [0.0, 1.0],
+        ).createShader(
+          Rect.fromCircle(center: landerCenter, radius: spotlightRadius),
+        )
+        ..blendMode = BlendMode.dstOut;
+
+      canvas.drawCircle(
+        landerCenter,
+        spotlightRadius,
+        spotlightPaint,
+      );
+
+      canvas.restore();
+
+      // 2c. faint horizon line so player knows where the floor is
+      final horizonPaint = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(0.15);
+      canvas.drawRect(
+        Rect.fromLTWH(
+          0,
+          groundY - 2,
+          size.x,
+          2,
+        ),
+        horizonPaint,
+      );
+    }
   }
 
   void _updateHUD() {
     final altitude = (groundY - lander.position.y).clamp(0, double.infinity);
     final verticalSpeed = velocity.y;
 
+    final nightNote = mission.nightMode ? '\nVIS LOW' : '';
+
     hudText.text =
         'ALT   ${altitude.toStringAsFixed(1)}\n'
         'VSPD  ${verticalSpeed.toStringAsFixed(1)}\n'
         'FUEL  ${fuel.toStringAsFixed(0)}%\n'
-        'SCORE $score';
+        'SCORE $score'
+        '$nightNote';
   }
 
   void resetMission() {
@@ -293,11 +505,31 @@ class LanderGame extends FlameGame {
     // refuel from mission config
     fuel = mission.startingFuel;
 
+    // reset wind state
+    currentWindX = mission.windX;
+    _windTargetX = mission.windX;
+    _windTimer = 0.0;
+    elapsedTime = 0.0;
+
+    // reset hazards if present
+    hazardManager?.reset();
+
     // clear end state
     gameEnded = false;
     missionFinished = false;
     landingResult = null;
+    
+    // clear summary info
+    resultTitleOverride = null;
+    lastImpactSpeedText = "";
+    lastFuelRemainingText = "";
+    lastAdviceText = "";
     impactSpeed = 0;
+    _finalSubtitle = '';
+    _finalAdvice = '';
+    _finalImpactSpeed = 0.0;
+    _finalFuelAtEnd = 0.0;
+    lastImpactSpeed = 0.0;
 
     // tell Flutter UI
     onMissionReset?.call();
@@ -307,36 +539,55 @@ class LanderGame extends FlameGame {
     // This method is kept for future use if needed, but UI rendering is now in Flutter
   }
 
-  // Getters for Flutter UI to read mission result state
-  String get resultTitle {
-    if (landingResult == null) return '';
-    if (landingResult == "LANDED SAFE") return "LANDED SAFE ✅";
-    if (landingResult == "CRASHED") return "CRASHED ❌";
-    if (landingResult == "LANDED OFF TARGET") return "LANDED OFF TARGET 🟡";
-    return landingResult ?? '';
+  void _finalizeResult({
+    required String title,
+    required String subtitle,
+    required String advice,
+    required bool awardScore,
+    required bool landedOnPad,
+  }) {
+    // award points only if allowed and only if it was a "safe" landing
+    if (awardScore) {
+      if (landedOnPad) {
+        score += 10;
+      } else {
+        score += 4;
+      }
+    }
+
+    // Lock game
+    gameEnded = true;
+    missionFinished = true;
+
+    // Freeze motion
+    velocity = Vector2.zero();
+    angularVelocity = 0;
+
+    // Store result fields for the overlay getters
+    resultTitleOverride = title;
+    _finalSubtitle = subtitle;
+    _finalAdvice = advice;
+    _finalImpactSpeed = lastImpactSpeed;     // make sure lastImpactSpeed is set before calling this
+    _finalFuelAtEnd = fuel;
+
+    // Build summary text for compatibility with existing getters
+    lastImpactSpeedText = "${_finalImpactSpeed.toStringAsFixed(1)} m/s";
+    lastFuelRemainingText = "${_finalFuelAtEnd.toStringAsFixed(0)}%";
+    lastAdviceText = advice;
+
+    onMissionEnd?.call();
   }
 
-  String get resultSubtitle {
-    return landingResult ?? '';
-  }
+  // Getters for Flutter UI to read mission result state
+  String get resultTitle => resultTitleOverride ?? "";
+
+  String get resultSubtitle => _finalSubtitle;
 
   String get resultStats {
-    if (landingResult == null) return '';
-    return 'Impact Speed: ${impactSpeed.toStringAsFixed(1)} m/s\n'
-        'Fuel Remaining: ${fuel.toStringAsFixed(0)}%';
+    return "Impact Speed: $lastImpactSpeedText\nFuel Remaining: $lastFuelRemainingText";
   }
 
-  String get resultAdvice {
-    if (landingResult == null) return '';
-    if (landingResult == "CRASHED" && impactSpeed >= safeLandingSpeed) {
-      return 'Too fast. Pulse thrust earlier to slow descent.';
-    } else if (landingResult == "LANDED OFF TARGET") {
-      return 'Good control. Next time try to land on the marked pad for full score.';
-    } else if (landingResult == "LANDED SAFE") {
-      return 'Nice touchdown, pilot. UAE would approve 🛰️';
-    }
-    return '';
-  }
+  String get resultAdvice => lastAdviceText;
 
   // NOTE: onTapDown method is not available in Flame 1.33.0
   // Tap-to-retry is handled in the Flutter UI layer (game_screen.dart)
