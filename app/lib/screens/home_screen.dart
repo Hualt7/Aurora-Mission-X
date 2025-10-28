@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
+import '../utils/nav.dart';
+import 'mission_brief_screen.dart';
+import 'about_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -66,7 +70,10 @@ class _HomeScreenState extends State<HomeScreen>
                           size: 28,
                         ),
                         onPressed: () {
-                          Navigator.pushNamed(context, '/settings');
+                          AuroraNav.pushFade(
+                            context: context,
+                            page: const SettingsScreen(),
+                          );
                         },
                       ),
                     ),
@@ -99,7 +106,10 @@ class _HomeScreenState extends State<HomeScreen>
                   _GradientGlowButton(
                     label: 'START MISSION',
                     onTap: () {
-                      Navigator.pushNamed(context, '/mission-brief');
+                      AuroraNav.pushFade(
+                        context: context,
+                        page: const MissionBriefScreen(),
+                      );
                     },
                   ),
                   
@@ -109,7 +119,10 @@ class _HomeScreenState extends State<HomeScreen>
                   _OutlinedGlowButton(
                     label: 'ABOUT THE PROJECT',
                     onTap: () {
-                      Navigator.pushNamed(context, '/about');
+                      AuroraNav.pushFade(
+                        context: context,
+                        page: const AboutScreen(),
+                      );
                     },
                   ),
                   

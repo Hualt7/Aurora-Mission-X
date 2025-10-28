@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/mission_config.dart';
+import '../utils/nav.dart';
 import 'game_screen.dart';
 
 class StageBriefScreen extends StatelessWidget {
@@ -51,15 +52,18 @@ class StageBriefScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Column(
-            children: [
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isShort = constraints.maxHeight < 700;
+              return Column(
+                children: [
               // Header with back button
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
                     GestureDetector(
-                      onTap: () => Navigator.pop(context),
+                      onTap: () => AuroraNav.pop(context),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -115,9 +119,9 @@ class StageBriefScreen extends StatelessWidget {
                       ).createShader(bounds),
                       child: Text(
                         'Stage ${mission.stage}: ${mission.title}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Orbitron',
-                          fontSize: 24,
+                          fontSize: isShort ? 20.0 : 24.0,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                           letterSpacing: 1.2,
@@ -234,55 +238,55 @@ class StageBriefScreen extends StatelessWidget {
                 ),
               ),
 
-              // START STAGE button
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => GameScreen(mission: mission),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF00E0FF),
-                          Color(0xFF00B8CC),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF00E0FF).withOpacity(0.6),
-                          blurRadius: 16,
-                          spreadRadius: 2,
+                  // START STAGE button
+                  Padding(
+                    padding: EdgeInsets.all(isShort ? 12.0 : 16.0),
+                    child: GestureDetector(
+                      onTap: () {
+                        AuroraNav.pushSlideUp(
+                          context: context,
+                          page: GameScreen(mission: mission),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 16,
                         ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'YOUR TURN — START STAGE',
-                        style: TextStyle(
-                          fontFamily: 'Orbitron',
-                          fontSize: 16,
-                          color: Color(0xFF0A0F1A),
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF00E0FF),
+                              Color(0xFF00B8CC),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF00E0FF).withOpacity(0.6),
+                              blurRadius: 16,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Text(
+                            'YOUR TURN — START STAGE',
+                            style: TextStyle(
+                              fontFamily: 'Orbitron',
+                              fontSize: isShort ? 14.0 : 16.0,
+                              color: const Color(0xFF0A0F1A),
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
 import '../data/missions.dart';
 import '../models/mission_config.dart';
+import '../utils/nav.dart';
 import 'stage_brief_screen.dart';
 
 class TrainingSelectScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class TrainingSelectScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     GestureDetector(
-                      onTap: () => Navigator.pop(context),
+                      onTap: () => AuroraNav.pop(context),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -108,12 +109,9 @@ class TrainingSelectScreen extends StatelessWidget {
                           _getDifficultyDots(_difficultyForStage(missionConfig)),
                       onStart: () {
                         // go to stage brief, passing this mission
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                StageBriefScreen(mission: missionConfig),
-                          ),
+                        AuroraNav.pushSlideUp(
+                          context: context,
+                          page: StageBriefScreen(mission: missionConfig),
                         );
                       },
                     );

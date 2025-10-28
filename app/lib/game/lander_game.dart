@@ -82,6 +82,10 @@ class LanderGame extends FlameGame {
 
   // loading state
   bool isLoaded = false;
+  
+  // HUD display smoothing
+  double _displayAltitude = 0;
+  double _displayVSpeed = 0;
 
   // Helper getter for night mode readability
   bool get isNight => mission.nightMode == true;
@@ -176,6 +180,11 @@ class LanderGame extends FlameGame {
 
   @override
   void update(double dt) {
+    // Prevent giant jumps if a frame lags. Limit to ~1/30s per tick.
+    if (dt > 1 / 30) {
+      dt = 1 / 30;
+    }
+
     super.update(dt);
 
     // Don't update before loaded
@@ -252,9 +261,10 @@ class LanderGame extends FlameGame {
       }
     }
 
-    // Apply horizontal friction
-    velocity.x *= 0.95;
-    angularVelocity *= 0.95;
+    // Apply horizontal friction (dt-scaled for consistent feel across frame rates)
+    final frictionStrength = 3.0; // higher = more damping
+    velocity.x -= velocity.x * frictionStrength * dt;
+    angularVelocity *= 0.95; // keep angular damping as-is for now
 
     // Update position
     lander.position += velocity * dt;
@@ -479,14 +489,19 @@ class LanderGame extends FlameGame {
   }
 
   void _updateHUD() {
-    final altitude = (groundY - lander.position.y).clamp(0, double.infinity);
-    final verticalSpeed = velocity.y;
+    final rawAltitude = (groundY - lander.position.y).clamp(0, double.infinity);
+    final rawVSpeed = velocity.y;
+
+    // Smooth the displayed values a bit
+    const smoothing = 10.0; // higher = smoother/slower
+    _displayAltitude += (rawAltitude - _displayAltitude) / smoothing;
+    _displayVSpeed += (rawVSpeed - _displayVSpeed) / smoothing;
 
     final nightNote = mission.nightMode ? '\nVIS LOW' : '';
 
     hudText.text =
-        'ALT   ${altitude.toStringAsFixed(1)}\n'
-        'VSPD  ${verticalSpeed.toStringAsFixed(1)}\n'
+        'ALT   ${_displayAltitude.toStringAsFixed(1)}\n'
+        'VSPD  ${_displayVSpeed.toStringAsFixed(1)}\n'
         'FUEL  ${fuel.toStringAsFixed(0)}%\n'
         'SCORE $score'
         '$nightNote';
@@ -504,6 +519,10 @@ class LanderGame extends FlameGame {
 
     // refuel from mission config
     fuel = mission.startingFuel;
+    
+    // reset HUD display smoothing
+    _displayAltitude = 0;
+    _displayVSpeed = 0;
 
     // reset wind state
     currentWindX = mission.windX;

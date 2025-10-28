@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
+import '../utils/nav.dart';
 
 class GameScreen extends StatefulWidget {
   final MissionConfig mission;
@@ -323,7 +324,7 @@ class _GameScreenState extends State<GameScreen> {
                             // EXIT TO MENU button (cyan gradient like START MISSION)
                             GestureDetector(
                               onTap: () {
-                                Navigator.pop(context);
+                                AuroraNav.pop(context);
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
