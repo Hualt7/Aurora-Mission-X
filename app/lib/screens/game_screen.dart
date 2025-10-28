@@ -40,6 +40,9 @@ class _GameScreenState extends State<GameScreen> {
 
   void _handleRetry() {
     game.resetMission();
+    setState(() {
+      // Trigger rebuild so overlay disappears when missionFinished becomes false
+    });
   }
 
   @override
@@ -195,60 +198,6 @@ class _GameScreenState extends State<GameScreen> {
                 ),
               ),
 
-              // EXIT BUTTON (only visible when mission finished)
-              if (game.missionFinished)
-                Positioned(
-                  left: 16,
-                  bottom: 150,
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.pop(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCC0A0F1A),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: const Color(0xFF00E0FF),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00E0FF).withOpacity(0.6),
-                            blurRadius: 14,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.arrow_back,
-                            color: Color(0xFF00E0FF),
-                            size: 18,
-                          ),
-                          SizedBox(width: 6),
-                          Text(
-                            'EXIT',
-                            style: TextStyle(
-                              color: Color(0xFF00E0FF),
-                              fontFamily: 'Orbitron',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1.1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
               // RESULT OVERLAY (centered, vertical layout)
               if (game.missionFinished)
                 Positioned.fill(
@@ -364,6 +313,50 @@ class _GameScreenState extends State<GameScreen> {
                                     fontWeight: FontWeight.w600,
                                     fontFamily: 'Orbitron',
                                     letterSpacing: 1.1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            
+                            const SizedBox(height: 16),
+                            
+                            // EXIT TO MENU button (cyan gradient like START MISSION)
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pop(context);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                  horizontal: 40,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF00E0FF),
+                                      Color(0xFF00B8CC),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF00E0FF).withOpacity(0.6),
+                                      blurRadius: 20,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                                child: const Text(
+                                  'EXIT TO MENU',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Orbitron',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    letterSpacing: 1.5,
                                   ),
                                 ),
                               ),
