@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen>
                 _AuroraButton(
                   label: 'START MISSION 🚀',
                   onTap: () {
-                    Navigator.pushNamed(context, '/game');
+                    Navigator.pushNamed(context, '/mission-brief');
                   },
                 ),
                 
