@@ -5,6 +5,7 @@ import 'screens/ar_screen.dart';
 import 'screens/about_screen.dart';
 import 'screens/mission_brief_screen.dart';
 import 'screens/training_select_screen.dart';
+import 'screens/settings_screen.dart';
 import 'data/missions.dart';
 
 void main() {
@@ -53,6 +54,7 @@ class JustitiaQuestApp extends StatelessWidget {
         '/game': (context) => GameScreen(mission: missions[0]), // Default to stage 1
         '/ar': (context) => const ArScreen(),
         '/about': (context) => const AboutScreen(),
+        '/settings': (context) => const SettingsScreen(),
       },
     );
   }
