@@ -1,41 +1,63 @@
 import 'package:flutter/material.dart';
-import 'package:flame/game.dart';
-import 'game/lander_game.dart';
+import 'screens/home_screen.dart';
+import 'screens/game_screen.dart';
+import 'screens/ar_screen.dart';
+import 'screens/about_screen.dart';
+import 'screens/mission_brief_screen.dart';
+import 'screens/training_select_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/ai_battle_screen.dart';
+import 'data/missions.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const JustitiaApp());
+  runApp(const JustitiaQuestApp());
 }
 
-class JustitiaApp extends StatelessWidget {
-  const JustitiaApp({super.key});
+class JustitiaQuestApp extends StatelessWidget {
+  const JustitiaQuestApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: 'Justitia Quest',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF000010), // deep space feeling
-        fontFamily: 'Roboto',
-      ),
-      home: const Scaffold(
-        body: SafeArea(
-          child: LanderGameWidget(),
+        scaffoldBackgroundColor: const Color(0xFF0A0F1A),
+        fontFamily: 'Orbitron',
+        useMaterial3: false,
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF00E0FF),
+          secondary: Color(0xFF00B8CC),
+          background: Color(0xFF0A0F1A),
+        ),
+        textTheme: const TextTheme(
+          headlineLarge: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 28,
+            color: Color(0xFF00E0FF),
+            letterSpacing: 1.5,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyMedium: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 14,
+            color: Colors.white70,
+          ),
         ),
       ),
-    );
-  }
-}
-
-class LanderGameWidget extends StatelessWidget {
-  const LanderGameWidget({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return GameWidget(
-      game: LanderGame(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const HomeScreen(),
+        '/mission-brief': (context) => const MissionBriefScreen(),
+        '/training-select': (context) => const TrainingSelectScreen(),
+        '/game': (context) => GameScreen(mission: missions[0]), // Default to stage 1
+        '/ar': (context) => const ArScreen(),
+        '/about': (context) => const AboutScreen(),
+        '/settings': (context) => const SettingsScreen(),
+        '/ai-battle': (context) => const AiBattleScreen(),
+      },
     );
   }
 }
