@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
-import '../utils/nav.dart';
-import 'mission_brief_screen.dart';
-import 'about_screen.dart';
-import 'settings_screen.dart';
+import '../widgets/starfield_background.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,237 +10,197 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late Animation<double> _fadeAnimation;
+    with TickerProviderStateMixin {
+  late final AnimationController _fadeCtrl;
+  late final Animation<double> _fadeIn;
+
+  late final AnimationController _pulseCtrl;
+  late final Animation<double> _scale;
+  late final Animation<double> _glow;
 
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
+
+    _fadeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+    _fadeIn = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
+
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+
+    _scale = Tween<double>(begin: 0.985, end: 1.015).animate(
+      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
     );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
+    _glow = Tween<double>(begin: 0.35, end: 0.85).animate(
+      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
     );
-    _fadeController.forward();
   }
 
   @override
   void dispose() {
-    _fadeController.dispose();
+    _fadeCtrl.dispose();
+    _pulseCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0F1A), // Dark blue
-              Color(0xFF111827), // Darker gray-blue
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  // Settings button in top-right
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 16, right: 0),
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.settings,
-                          color: Color(0xFF00E0FF),
-                          size: 28,
-                        ),
-                        onPressed: () {
-                          AuroraNav.pushFade(
-                            context: context,
-                            page: const SettingsScreen(),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  
-                  const Spacer(flex: 2),
-                  
-                  // Main Title with animated shimmer
-                  const AuroraTitle(
-                    text: 'AURORA MISSION X',
-                    fontSize: 36,
-                  ),
-                  
-                  const SizedBox(height: 12),
-                  
-                  // Subtitle
-                  const Text(
-                    'UAE Deep Space Training Program',
-                    style: TextStyle(
-                      fontFamily: 'Orbitron',
-                      fontSize: 13,
-                      color: Colors.white70,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                  
-                  const Spacer(flex: 3),
-                  
-                  // START MISSION Button with cyan glow gradient
-                  _GradientGlowButton(
-                    label: 'START MISSION',
-                    onTap: () {
-                      AuroraNav.pushFade(
-                        context: context,
-                        page: const MissionBriefScreen(),
-                      );
-                    },
-                  ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // ABOUT THE PROJECT Button (outlined)
-                  _OutlinedGlowButton(
-                    label: 'ABOUT THE PROJECT',
-                    onTap: () {
-                      AuroraNav.pushFade(
-                        context: context,
-                        page: const AboutScreen(),
-                      );
-                    },
-                  ),
-                  
-                  const Spacer(flex: 3),
-                  
-                  // Footer
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 32),
-                    child: Text(
-                      'Training future UAE mission engineers',
-                      style: TextStyle(
-                        fontFamily: 'Orbitron',
-                        fontSize: 11,
-                        color: Colors.white30,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const StarfieldBackground(starCount: 140, twinkle: true),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x000A0F1A), Color(0xCC0A0F1A)],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
+          SafeArea(
+            child: FadeTransition(
+              opacity: _fadeIn,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: IconButton(
+                          icon: const Icon(Icons.settings,
+                              color: Color(0xFF00E0FF), size: 28),
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/settings');
+                          },
+                        ),
+                      ),
+                    ),
 
-// Gradient glow button with filled background
-class _GradientGlowButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
+                    const Spacer(flex: 2),
 
-  const _GradientGlowButton({
-    required this.label,
-    required this.onTap,
-    super.key,
-  });
+                    const AuroraTitle(
+                      text: 'AURORA MISSION X',
+                      fontSize: 36,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'UAE Deep Space Training Program',
+                      style: TextStyle(
+                        fontFamily: 'Orbitron',
+                        fontSize: 13,
+                        color: Colors.white70,
+                        letterSpacing: 1,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFF00E0FF),
-              Color(0xFF00B8CC),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00E0FF).withOpacity(0.6),
-              blurRadius: 20,
-              spreadRadius: 2,
+                    const Spacer(flex: 3),
+
+                    AnimatedBuilder(
+                      animation: _pulseCtrl,
+                      builder: (context, _) {
+                        return Transform.scale(
+                          scale: _scale.value,
+                          child: GestureDetector(
+                            onTap: () => Navigator.pushNamed(context, '/mission-brief'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 40),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF00E0FF), Color(0xFF00B8CC)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF00E0FF)
+                                        .withOpacity(0.25 + 0.35 * _glow.value),
+                                    blurRadius: 18 + 8 * _glow.value,
+                                    spreadRadius: 1 + 1 * _glow.value,
+                                  ),
+                                ],
+                              ),
+                              child: const Text(
+                                'START MISSION',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, '/about'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 16, horizontal: 40),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFF00E0FF), width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF00E0FF).withOpacity(0.35),
+                              blurRadius: 14, spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          'ABOUT THE PROJECT',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF00E0FF),
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const Spacer(flex: 3),
+
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 28),
+                      child: Text(
+                        'A project by Team AURORA UAE · 2025',
+                        style: TextStyle(
+                          fontFamily: 'Orbitron',
+                          fontSize: 11,
+                          color: Colors.white38,
+                          letterSpacing: 1,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: 'Orbitron',
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-            letterSpacing: 1.5,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// Outlined glow button with transparent background
-class _OutlinedGlowButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _OutlinedGlowButton({
-    required this.label,
-    required this.onTap,
-    super.key,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: const Color(0xFF00E0FF),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00E0FF).withOpacity(0.4),
-              blurRadius: 15,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: 'Orbitron',
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF00E0FF),
-            letterSpacing: 1.5,
-          ),
-        ),
+        ],
       ),
     );
   }
