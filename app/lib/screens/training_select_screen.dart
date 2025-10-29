@@ -124,6 +124,48 @@ class TrainingSelectScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
+                    // Temporary AI Challenge (BETA) button
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(context, '/ai-battle');
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF00E0FF),
+                              Color(0xFF00B8CC),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF00E0FF).withOpacity(0.6),
+                              blurRadius: 20,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          'AI CHALLENGE (BETA)',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       'Created by Team AURORA UAE (Husain & Hoor)',
                       style: TextStyle(

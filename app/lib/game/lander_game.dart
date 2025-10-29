@@ -7,6 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../models/mission_config.dart';
 import 'hazard_manager.dart';
+import 'ai_controller.dart';
 
 // NOTE: Flame 1.33.0 doesn't support TapDetector mixin
 // Tap-to-retry will be handled in the Flutter UI layer (game_screen.dart)
@@ -15,16 +16,26 @@ class LanderGame extends FlameGame {
     required this.mission,
     this.onMissionEnd,
     this.onMissionReset,
+    this.aiChallengeMode = false,
   });
 
   final MissionConfig mission;
   final void Function()? onMissionEnd;
   final void Function()? onMissionReset;
+  final bool aiChallengeMode;
+  
+  // Flutter UI change notifier (for non-Listenable updates from Flame)
+  void Function()? onStateChanged;
 
   late RectangleComponent lander;
+  RectangleComponent? aiLander;
   late RectangleComponent landingPad;
   late TextComponent hudText;
   HazardManager? hazardManager;
+  LanderAIController? aiController;
+  bool aiFinished = false;
+  bool aiLandedSafe = false;
+  bool aiCrashed = false;
   
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
@@ -52,6 +63,16 @@ class LanderGame extends FlameGame {
   int score = 0;
   bool missionFinished = false;
   double elapsedTime = 0.0;
+  
+  // PLAYER result tracking for AI Challenge
+  bool playerFinished = false;
+  bool playerLandedSafe = false;
+  bool playerCrashed = false;
+  
+  // AI Challenge summary
+  bool battleFinished = false;
+  String battleResultTitle = '';
+  String battleResultDetail = '';
   
   // WIND state
   double currentWindX = 0.0;        // actual wind applied right now
@@ -87,6 +108,10 @@ class LanderGame extends FlameGame {
   double _displayAltitude = 0;
   double _displayVSpeed = 0;
 
+  // AURORA live coach
+  String coachMessage = '';
+  double _coachTimer = 0.0;
+
   // Helper getter for night mode readability
   bool get isNight => mission.nightMode == true;
 
@@ -99,6 +124,16 @@ class LanderGame extends FlameGame {
       paint: Paint()..color = const Color(0xFFFFFFFF),
     );
     add(lander);
+
+    // If AI Challenge Mode, spawn AI lander (cyan-ish) near the top-left of player
+    if (aiChallengeMode) {
+      aiLander = RectangleComponent(
+        position: Vector2(size.x / 2 - 80, 90),
+        size: Vector2(40, 40),
+        paint: Paint()..color = const Color(0xFF00E0FF),
+      );
+      add(aiLander!);
+    }
 
     // HUD (top-left)
     hudText = TextComponent(
@@ -161,6 +196,14 @@ class LanderGame extends FlameGame {
     // Initialize fuel from mission config
     fuel = mission.startingFuel;
 
+    // Initialize AI controller (with its own fuel) if needed
+    if (aiChallengeMode) {
+      aiController = LanderAIController()..fuel = mission.startingFuel;
+      aiFinished = false;
+      aiLandedSafe = false;
+      aiCrashed = false;
+    }
+
     // Initialize wind from mission config
     currentWindX = mission.windX;
     _windTargetX = mission.windX;
@@ -186,6 +229,15 @@ class LanderGame extends FlameGame {
     }
 
     super.update(dt);
+
+    // Tick down coach message timer
+    if (_coachTimer > 0) {
+      _coachTimer -= dt;
+      if (_coachTimer <= 0) {
+        coachMessage = '';
+        _coachTimer = 0;
+      }
+    }
 
     // Don't update before loaded
     if (!isLoaded) return;
@@ -309,6 +361,27 @@ class LanderGame extends FlameGame {
     final bool horizontallyOnPad =
         landerCenterX >= padLeft && landerCenterX <= padRight;
 
+    // -------------------- COACHING TRIGGERS (pre-result logic) --------------------
+    // Altitude above ground
+    final double altitude = (groundY - lander.position.y).clamp(0, double.infinity);
+    // High vertical speed warning (falling fast)
+    final verticalSpeed = velocity.y;
+    if (!gameEnded && verticalSpeed > 180) {
+      showCoachMessage('AURORA: TOO FAST. FIRE THRUSTER.');
+    }
+    // Spinning too fast
+    if (!gameEnded && angularVelocity.abs() > 1.2) {
+      showCoachMessage('AURORA: STABILIZE ROTATION.');
+    }
+    // Low fuel
+    if (!gameEnded && fuel < 20) {
+      showCoachMessage('AURORA: FUEL CRITICAL. LAND NOW.');
+    }
+    // Good approach
+    if (!gameEnded && altitude < 80 && horizontallyOnPad) {
+      showCoachMessage('AURORA: NICE APPROACH. KEEP IT STEADY.');
+    }
+
     // PAD LANDING CHECK
     if (!gameEnded &&
         horizontallyOnPad &&
@@ -375,6 +448,88 @@ class LanderGame extends FlameGame {
 
     // Update HUD
     _updateHUD();
+
+    // -------------------- AI CHALLENGE MODE --------------------
+    if (aiChallengeMode && aiLander != null && aiController != null && !aiFinished) {
+      final controller = aiController!;
+
+      // Step AI logic with current world state
+      controller.updateAI(
+        dt: dt,
+        landerPos: aiLander!.position.clone(),
+        padPos: landingPad.position.clone(),
+        gravity: mission.gravity,
+      );
+
+      // Apply AI orientation to its component
+      aiLander!.angle = controller.rotationAngle;
+
+      // Apply movement
+      aiLander!.position += controller.velocity * dt;
+
+      // Collisions with hazards for AI
+      if (mission.hazardsEnabled && hazardManager != null && !controller.hasCrashed && !controller.hasLanded) {
+        final aiRect = Rect.fromLTWH(
+          aiLander!.position.x,
+          aiLander!.position.y,
+          aiLander!.size.x,
+          aiLander!.size.y,
+        );
+        final aiHit = hazardManager!.checkLanderCollision(aiRect);
+        if (aiHit) {
+          controller.hasCrashed = true;
+          aiCrashed = true;
+          aiFinished = true;
+          _evaluateBattle();
+        }
+      }
+
+      // Landing checks for AI (replicate player logic without affecting gameEnded)
+      if (!controller.hasCrashed && !controller.hasLanded) {
+        final double groundYLocal = size.y - uiControlHeight - groundHeight;
+        final double aiBottom = aiLander!.position.y + aiLander!.size.y;
+        final double padTopY = landingPad.position.y;
+        final double padLeft = landingPad.position.x;
+        final double padRight = landingPad.position.x + landingPad.size.x;
+        final double aiCenterX = aiLander!.position.x + aiLander!.size.x / 2;
+        final bool onPadHoriz = aiCenterX >= padLeft && aiCenterX <= padRight;
+
+        // PAD LANDING
+        if (onPadHoriz && aiBottom >= padTopY && aiBottom <= padTopY + 10) {
+          aiLander!.position.y = padTopY - aiLander!.size.y;
+          final impactSpeedValue = controller.velocity.y.abs();
+          if (impactSpeedValue < safeLandingSpeed) {
+            controller.hasLanded = true;
+            aiLandedSafe = true;
+          } else {
+            controller.hasCrashed = true;
+            aiCrashed = true;
+          }
+          aiFinished = true;
+          _evaluateBattle();
+        }
+
+        // GROUND LANDING
+        if (!aiFinished && aiBottom >= groundYLocal) {
+          aiLander!.position.y = groundYLocal - aiLander!.size.y;
+          final impactSpeedValue = controller.velocity.y.abs();
+          if (impactSpeedValue < safeLandingSpeed) {
+            controller.hasLanded = true;
+            aiLandedSafe = true;
+          } else {
+            controller.hasCrashed = true;
+            aiCrashed = true;
+          }
+          aiFinished = true;
+          _evaluateBattle();
+        }
+      }
+    }
+
+    // Notify Flutter UI after all state changes in this tick
+    if (onStateChanged != null) {
+      onStateChanged!();
+    }
   }
 
   @override
@@ -537,6 +692,29 @@ class LanderGame extends FlameGame {
     gameEnded = false;
     missionFinished = false;
     landingResult = null;
+    playerFinished = false;
+    playerLandedSafe = false;
+    playerCrashed = false;
+    battleFinished = false;
+    battleResultTitle = '';
+    battleResultDetail = '';
+    aiFinished = false;
+    aiLandedSafe = false;
+    aiCrashed = false;
+    if (aiChallengeMode) {
+      if (aiController != null) {
+        aiController!.hasCrashed = false;
+        aiController!.hasLanded = false;
+        aiController!.velocity = Vector2.zero();
+        aiController!.rotationAngle = 0.0;
+        aiController!.angularVelocity = 0.0;
+        aiController!.fuel = mission.startingFuel;
+      }
+      // respawn AI near player spawn
+      if (aiLander != null) {
+        aiLander!.position = Vector2(size.x / 2 - 80, 90);
+      }
+    }
     
     // clear summary info
     resultTitleOverride = null;
@@ -577,6 +755,11 @@ class LanderGame extends FlameGame {
     // Lock game
     gameEnded = true;
     missionFinished = true;
+    playerFinished = true;
+    // Map player outcome flags for AI battle
+    final titleNow = title;
+    playerLandedSafe = (titleNow == "LANDED SAFE ✅" || titleNow == "LANDED OFF TARGET 🟡");
+    playerCrashed = (titleNow == "CRASHED ❌" || titleNow == "HIT HAZARD ❌");
 
     // Freeze motion
     velocity = Vector2.zero();
@@ -595,6 +778,63 @@ class LanderGame extends FlameGame {
     lastAdviceText = advice;
 
     onMissionEnd?.call();
+    _evaluateBattle();
+
+    // Final AURORA debrief message
+    if (title == 'LANDED SAFE ✅' || title == 'LANDED OFF TARGET 🟡') {
+      showCoachMessage('AURORA: TOUCHDOWN CONFIRMED. WELL DONE.', durationSeconds: 4.0);
+    } else if (title == 'CRASHED ❌' || title == 'HIT HAZARD ❌') {
+      showCoachMessage('AURORA: IMPACT FAILURE. YOU MUST SLOW BEFORE CONTACT.', durationSeconds: 4.0);
+    }
+  }
+
+  void _evaluateBattle() {
+    if (!aiChallengeMode) return;
+    if (battleFinished) return;
+
+    if (playerFinished && aiFinished) {
+      // both done -> decide winner
+      if (playerLandedSafe && !aiLandedSafe) {
+        battleResultTitle = 'YOU WIN';
+        battleResultDetail = 'You landed safe. AURORA_AI failed.';
+      } else if (!playerLandedSafe && aiLandedSafe) {
+        battleResultTitle = 'AURORA_AI WINS';
+        battleResultDetail = 'AURORA_AI landed safe. You crashed.';
+      } else if (playerLandedSafe && aiLandedSafe) {
+        battleResultTitle = 'DRAW';
+        battleResultDetail = 'Both landed safely.';
+      } else {
+        battleResultTitle = 'DRAW';
+        battleResultDetail = 'Both crashed. Nobody qualified.';
+      }
+      battleFinished = true;
+    } else if (playerFinished && !aiFinished) {
+      // player finished first
+      if (playerLandedSafe) {
+        battleResultTitle = 'YOU WIN';
+        battleResultDetail = 'You landed safely before AURORA_AI could finish.';
+        battleFinished = true;
+      } else if (playerCrashed) {
+        // Player crashed before AI finished → declare AI the winner immediately
+        battleResultTitle = 'AURORA_AI WINS';
+        battleResultDetail = 'You crashed before landing.';
+        battleFinished = true;
+
+        // Override mission summary to reflect AI victory state for consistency
+        resultTitleOverride = 'AURORA_AI WINS';
+        _finalSubtitle = 'CRASHED';
+        _finalAdvice = 'Keep descent under control before final burn.';
+      }
+    } else if (aiFinished && !playerFinished) {
+      // ai finished first
+      if (aiLandedSafe) {
+        battleResultTitle = 'AURORA_AI WINS';
+        battleResultDetail = 'AURORA_AI achieved safe landing before you.';
+        battleFinished = true;
+      } else if (aiCrashed) {
+        // can't decide yet, wait for player to finish
+      }
+    }
   }
 
   // Getters for Flutter UI to read mission result state
@@ -611,4 +851,13 @@ class LanderGame extends FlameGame {
   // NOTE: onTapDown method is not available in Flame 1.33.0
   // Tap-to-retry is handled in the Flutter UI layer (game_screen.dart)
   // by wrapping GameWidget with GestureDetector and calling game.resetMission()
+}
+
+extension LanderGameCoach on LanderGame {
+  void showCoachMessage(String text, {double durationSeconds = 2.5}) {
+    if (coachMessage != text || _coachTimer <= 0) {
+      coachMessage = text;
+      _coachTimer = durationSeconds;
+    }
+  }
 }

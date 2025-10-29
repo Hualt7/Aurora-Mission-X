@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
@@ -18,6 +19,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   late final LanderGame game;
+  Timer? _uiTimer;
 
   @override
   void initState() {
@@ -37,6 +39,19 @@ class _GameScreenState extends State<GameScreen> {
         });
       },
     );
+
+    _uiTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (!mounted) return;
+      setState(() {
+        // Periodic rebuild to reflect live coaching and HUD changes.
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _uiTimer?.cancel();
+    super.dispose();
   }
 
   void _handleRetry() {
@@ -69,6 +84,43 @@ class _GameScreenState extends State<GameScreen> {
               Center(
                 child: GameWidget(game: game),
               ),
+
+              // AURORA coach overlay (top-right), above game but below controls/HUD
+              if (game.coachMessage.isNotEmpty && !game.missionFinished)
+                Positioned(
+                  top: 16,
+                  right: 16,
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC0A0F1A),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFF00E0FF),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00E0FF).withOpacity(0.4),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      game.coachMessage,
+                      style: const TextStyle(
+                        fontFamily: 'Orbitron',
+                        fontSize: 11,
+                        color: Color(0xFF00E0FF),
+                        height: 1.3,
+                        letterSpacing: 0.8,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
 
               // LEFT control (rotate CCW)
               Positioned(
