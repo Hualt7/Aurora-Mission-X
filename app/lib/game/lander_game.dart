@@ -37,6 +37,17 @@ class LanderGame extends FlameGame {
   bool aiLandedSafe = false;
   bool aiCrashed = false;
 
+  // === VISUALS ===
+  bool _spriteReady = false;
+  late SpriteComponent landerSprite;
+  late SpriteAnimationComponent flameAnim;
+  SpriteComponent? aiLanderSprite;
+
+  // Vector fallback (shows even if images are blank)
+  late RectangleComponent _landerVec;
+  late RectangleComponent _flameVec;
+  bool _useVectorFallback = false; // auto-enabled if sprite images fail
+
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
   final double safeLandingSpeed = 140; // was 50, too strict for gravity=200
@@ -135,6 +146,79 @@ class LanderGame extends FlameGame {
       add(aiLander!);
     }
 
+    // --- SPRITE/VECTOR INIT (auto fallback) ---
+    try {
+      // Try to load sprite images
+      final landerSpr = Sprite(await images.load('images/lander.png'));
+      landerSprite = SpriteComponent(
+        sprite: landerSpr,
+        position: lander.position.clone(),
+        size: lander.size.clone(),
+        anchor: Anchor.topLeft,
+      );
+      add(landerSprite);
+
+      // Flame sheet (8 frames @ 32x32) – adjust later if needed
+      final sheet = await images.load('images/flame_sheet.png');
+      final anim = SpriteAnimation.fromFrameData(
+        sheet,
+        SpriteAnimationData.sequenced(
+          amount: 8, stepTime: 0.05, textureSize: Vector2(32, 32)),
+      );
+      flameAnim = SpriteAnimationComponent(
+        animation: anim,
+        size: Vector2(lander.size.x * 0.6, lander.size.y * 0.6),
+        anchor: Anchor.bottomCenter,
+        position: Vector2(lander.size.x / 2, lander.size.y),
+      );
+      flameAnim.opacity = 0.0; // hidden until thrust
+      landerSprite.add(flameAnim);
+
+      // Hide rectangle since sprite is active
+      lander.paint.color = Colors.transparent;
+
+      if (aiChallengeMode && aiLander != null) {
+        final aiSpr = Sprite(await images.load('images/lander.png'));
+        aiLanderSprite = SpriteComponent(
+          sprite: aiSpr,
+          position: aiLander!.position.clone(),
+          size: aiLander!.size.clone(),
+          anchor: Anchor.topLeft,
+        );
+        add(aiLanderSprite!);
+        aiLander!.paint.color = Colors.transparent;
+      }
+
+      _spriteReady = true;
+      _useVectorFallback = false;
+    } catch (e) {
+      // If images missing/blank → show a vector fallback so it’s visible now
+      _spriteReady = false;
+      _useVectorFallback = true;
+
+      // Cyan lander body following the physics rect
+      _landerVec = RectangleComponent(
+        position: lander.position.clone(),
+        size: lander.size.clone(),
+        paint: Paint()..color = const Color(0xFF00E0FF),
+        anchor: Anchor.topLeft,
+      );
+      add(_landerVec);
+
+      // Orange flame rectangle attached to bottom-center (opacity toggled on thrust)
+      _flameVec = RectangleComponent(
+        size: Vector2(lander.size.x * 0.22, lander.size.y * 0.5),
+        paint: Paint()..color = Colors.orangeAccent,
+        anchor: Anchor.topCenter,
+        position: Vector2(lander.size.x / 2, lander.size.y),
+      );
+      _flameVec.opacity = 0.0;
+      _landerVec.add(_flameVec);
+
+      // Keep the physics rectangle visible in night/day for now
+      lander.paint.color = Colors.transparent; // we draw _landerVec instead
+    }
+
     // HUD (top-left)
     hudText = TextComponent(
       text: '',
@@ -224,6 +308,22 @@ class LanderGame extends FlameGame {
 
     super.update(dt);
 
+    // --- VISUAL SYNC (sprite or vector fallback) ---
+    if (_spriteReady) {
+      landerSprite.position = lander.position;
+      landerSprite.angle = rotationAngle;
+      flameAnim.opacity = (thrustPressed && fuel > 0) ? 1.0 : 0.0;
+
+      if (aiLanderSprite != null && aiLander != null) {
+        aiLanderSprite!.position = aiLander!.position;
+        aiLanderSprite!.angle = aiController?.rotationAngle ?? 0.0;
+      }
+    } else if (_useVectorFallback) {
+      _landerVec.position = lander.position;
+      _landerVec.angle = rotationAngle;
+      _flameVec.opacity = (thrustPressed && fuel > 0) ? 1.0 : 0.0;
+    }
+
     // Tick down coach message timer
     if (_coachTimer > 0) {
       _coachTimer -= dt;
@@ -293,30 +393,32 @@ class LanderGame extends FlameGame {
       velocity.y += thrustY * dt;
       fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
 
-      // visual color when thrusting
-      if (isNight) {
-        // warm engine glow in the dark
-        lander.paint.color = const Color(0xFFFFC15A); // soft amber
-        lander.paint.maskFilter = const ui.MaskFilter.blur(
-          ui.BlurStyle.outer,
-          12,
-        );
-      } else {
-        lander.paint.color = Colors.orangeAccent;
-        lander.paint.maskFilter = null;
+      if (!_spriteReady) {
+        // rectangle color visuals when sprites are not available
+        if (isNight) {
+          lander.paint.color = const Color(0xFFFFC15A);
+          lander.paint.maskFilter = const ui.MaskFilter.blur(
+            ui.BlurStyle.outer,
+            12,
+          );
+        } else {
+          lander.paint.color = Colors.orangeAccent;
+          lander.paint.maskFilter = null;
+        }
       }
     } else {
-      // idle color
-      if (isNight) {
-        // muted cyan so you can still see the craft at night
-        lander.paint.color = const Color(0xFF00E0FF);
-        lander.paint.maskFilter = const ui.MaskFilter.blur(
-          ui.BlurStyle.outer,
-          12,
-        );
-      } else {
-        lander.paint.color = Colors.white;
-        lander.paint.maskFilter = null;
+      if (!_spriteReady) {
+        // idle rectangle visuals only when sprites are not used
+        if (isNight) {
+          lander.paint.color = const Color(0xFF00E0FF);
+          lander.paint.maskFilter = const ui.MaskFilter.blur(
+            ui.BlurStyle.outer,
+            12,
+          );
+        } else {
+          lander.paint.color = Colors.white;
+          lander.paint.maskFilter = null;
+        }
       }
     }
 

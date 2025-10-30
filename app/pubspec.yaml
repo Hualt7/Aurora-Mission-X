@@ -66,6 +66,9 @@ flutter:
     - assets/images/background/stars_far.png
     - assets/images/background/nebula_soft.png
     - assets/images/background/asteroids_layer.png
+    # NEW sprite + flame assets
+    - assets/images/lander.png
+    - assets/images/flame_sheet.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

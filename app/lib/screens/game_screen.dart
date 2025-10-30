@@ -10,8 +10,9 @@ import '../ui/spacing.dart';
 
 class GameScreen extends StatefulWidget {
   final MissionConfig mission;
+  final bool aiChallengeMode; // NEW
 
-  const GameScreen({super.key, required this.mission});
+  const GameScreen({super.key, required this.mission, this.aiChallengeMode = false});
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -27,6 +28,7 @@ class _GameScreenState extends State<GameScreen> {
     super.initState();
     game = LanderGame(
       mission: widget.mission,
+      aiChallengeMode: widget.aiChallengeMode, // NEW
       onMissionEnd: () {
         // Player landed/crashed. Mission is finished.
         setState(() {
