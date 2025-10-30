@@ -11,10 +11,7 @@ class AboutScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0F1A),
-              Color(0xFF111827),
-            ],
+            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
           ),
         ),
         child: SafeArea(
@@ -171,35 +168,36 @@ class AboutScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             // Bullet points
-                            ..._getBulletPoints().map((bullet) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        '• ',
-                                        style: TextStyle(
+                            ..._getBulletPoints().map(
+                              (bullet) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '• ',
+                                      style: TextStyle(
+                                        fontFamily: 'Orbitron',
+                                        fontSize: 13,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        bullet,
+                                        style: const TextStyle(
                                           fontFamily: 'Orbitron',
                                           fontSize: 13,
                                           color: Colors.white70,
+                                          letterSpacing: 0.5,
+                                          height: 1.4,
                                         ),
                                       ),
-                                      Expanded(
-                                        child: Text(
-                                          bullet,
-                                          style: const TextStyle(
-                                            fontFamily: 'Orbitron',
-                                            fontSize: 13,
-                                            color: Colors.white70,
-                                            letterSpacing: 0.5,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 12),
                             const Text(
                               'After training, you face an AI pilot in a landing challenge.',

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
+import '../widgets/aurora_button.dart';
+import '../ui/spacing.dart';
 import '../data/missions.dart';
 import '../models/mission_config.dart';
 import '../utils/nav.dart';
@@ -21,10 +23,7 @@ class TrainingSelectScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0F1A),
-              Color(0xFF111827),
-            ],
+            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
           ),
         ),
         child: SafeArea(
@@ -78,11 +77,8 @@ class TrainingSelectScreen extends StatelessWidget {
               ),
 
               // ========== TITLE / SUBTITLE ==========
-              const AuroraTitle(
-                text: 'Training Program',
-                fontSize: 28,
-              ),
-              const SizedBox(height: 8),
+              const AuroraTitle(text: 'Training Program', fontSize: 28),
+              Gap.xs,
               const Text(
                 'Complete each stage to unlock AI Challenge Mode',
                 style: TextStyle(
@@ -93,20 +89,22 @@ class TrainingSelectScreen extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 24),
+              Gap.lg,
 
               // ========== LIST OF MISSIONS ==========
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: missions.length,
+                  separatorBuilder: (_, __) => Gap.md,
                   itemBuilder: (context, index) {
                     final MissionConfig missionConfig = missions[index];
 
                     return _MissionCard(
                       mission: missionConfig,
-                      difficultyDots:
-                          _getDifficultyDots(_difficultyForStage(missionConfig)),
+                      difficultyDots: _getDifficultyDots(
+                        _difficultyForStage(missionConfig),
+                      ),
                       onStart: () {
                         // go to stage brief, passing this mission
                         AuroraNav.pushSlideUp(
@@ -121,7 +119,7 @@ class TrainingSelectScreen extends StatelessWidget {
 
               // ========== FOOTER ==========
               Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 child: Column(
                   children: [
                     // Temporary AI Challenge (BETA) button
@@ -131,16 +129,11 @@ class TrainingSelectScreen extends StatelessWidget {
                       },
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 16,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
                           gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF00E0FF),
-                              Color(0xFF00B8CC),
-                            ],
+                            colors: [Color(0xFF00E0FF), Color(0xFF00B8CC)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -165,7 +158,7 @@ class TrainingSelectScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    Gap.md,
                     Text(
                       'Created by Team AURORA UAE (Husain & Hoor)',
                       style: TextStyle(
@@ -176,7 +169,7 @@ class TrainingSelectScreen extends StatelessWidget {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 4),
+                    Gap.xs,
                     Text(
                       'Powered by Flutter + Flame',
                       style: TextStyle(
@@ -240,10 +233,7 @@ class _MissionCardState extends State<_MissionCard>
     )..repeat(reverse: true);
 
     _glowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(
-      CurvedAnimation(
-        parent: _glowController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
     );
   }
 
@@ -267,7 +257,7 @@ class _MissionCardState extends State<_MissionCard>
           onTapUp: (_) => setState(() => _isPressed = false),
           onTapCancel: () => setState(() => _isPressed = false),
           child: Container(
-            margin: const EdgeInsets.only(bottom: 16),
+            margin: EdgeInsets.zero,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: const Color(0x1100E0FF),
@@ -293,14 +283,12 @@ class _MissionCardState extends State<_MissionCard>
                   children: [
                     // left block: Stage + Title (wrapped so no overflow)
                     Expanded(
-                      child: Wrap(
-                        runSpacing: 4,
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Stage ${mission.stage}',
-                            style: const TextStyle(
+                          const Text(
+                            'Stage',
+                            style: TextStyle(
                               fontFamily: 'Orbitron',
                               fontSize: 12,
                               color: Colors.white60,
@@ -308,7 +296,9 @@ class _MissionCardState extends State<_MissionCard>
                             ),
                           ),
                           Text(
-                            mission.title,
+                            'Stage ${mission.stage} — ${mission.title}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontFamily: 'Orbitron',
                               fontSize: 18,
@@ -334,7 +324,7 @@ class _MissionCardState extends State<_MissionCard>
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                Gap.sm,
 
                 // mission objective/description
                 Text(
@@ -347,44 +337,16 @@ class _MissionCardState extends State<_MissionCard>
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                Gap.md,
 
                 // START button aligned right
                 Align(
                   alignment: Alignment.centerRight,
-                  child: GestureDetector(
+                  child: AuroraButton(
+                    label: 'START',
                     onTap: widget.onStart,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0x2200E0FF),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: const Color(0xFF00E0FF).withOpacity(0.6),
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00E0FF).withOpacity(0.3),
-                            blurRadius: 8,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: const Text(
-                        'START',
-                        style: TextStyle(
-                          fontFamily: 'Orbitron',
-                          fontSize: 14,
-                          color: Color(0xFF00E0FF),
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ),
+                    filled: false,
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
                   ),
                 ),
               ],
@@ -395,3 +357,11 @@ class _MissionCardState extends State<_MissionCard>
     );
   }
 }
+
+// QA Checklist
+// - No text overflows at 320dp width
+// - Buttons ≥ 56dp high
+// - All scrollables auto-scroll when dynamic content grows (MissionBrief)
+// - Overlay on GameScreen never sits behind stats or HUD
+// - Back buttons always visible and consistent style
+// - Portrait only verified

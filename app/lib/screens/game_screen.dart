@@ -4,14 +4,14 @@ import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
 import '../utils/nav.dart';
+import '../widgets/aurora_background.dart';
+import '../widgets/aurora_button.dart';
+import '../ui/spacing.dart';
 
 class GameScreen extends StatefulWidget {
   final MissionConfig mission;
 
-  const GameScreen({
-    super.key,
-    required this.mission,
-  });
+  const GameScreen({super.key, required this.mission});
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -20,6 +20,7 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late final LanderGame game;
   Timer? _uiTimer;
+  bool _showLoading = true;
 
   @override
   void initState() {
@@ -46,6 +47,11 @@ class _GameScreenState extends State<GameScreen> {
         // Periodic rebuild to reflect live coaching and HUD changes.
       });
     });
+
+    // Short cinematic pause
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _showLoading = false);
+    });
   }
 
   @override
@@ -65,25 +71,14 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
 
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0F1A),
-              Color(0xFF111827),
-            ],
-          ),
-        ),
-        child: SafeArea(
+    return AuroraBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
           child: Stack(
             children: [
               // GAME ITSELF in the center
-              Center(
-                child: GameWidget(game: game),
-              ),
+              Center(child: GameWidget(game: game)),
 
               // AURORA coach overlay (top-right), above game but below controls/HUD
               if (game.coachMessage.isNotEmpty && !game.missionFinished)
@@ -92,7 +87,10 @@ class _GameScreenState extends State<GameScreen> {
                   right: 16,
                   child: Container(
                     constraints: const BoxConstraints(maxWidth: 220),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xCC0A0F1A),
                       borderRadius: BorderRadius.circular(10),
@@ -254,170 +252,142 @@ class _GameScreenState extends State<GameScreen> {
               // RESULT OVERLAY (centered, vertical layout)
               if (game.missionFinished)
                 Positioned.fill(
-                  child: Container(
-                    color: Colors.black.withOpacity(0.3), // semi-transparent backdrop
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: const Color(0xCC0A0F1A),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.5),
-                            width: 1.5,
+                  child: SafeArea(
+                    child: Container(
+                      color: Colors.black.withOpacity(0.3),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCC0A0F1A),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: const Color(0xFF00E0FF).withOpacity(0.5),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF00E0FF).withOpacity(0.3),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                              ),
+                            ],
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.3),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Big result line (CRASHED ❌ / LANDED SAFE ✅)
-                            Text(
-                              game.resultTitle,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Orbitron',
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            
-                            const SizedBox(height: 8),
-                            
-                            // Subtitle
-                            Text(
-                              game.resultSubtitle,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 16,
-                                fontFamily: 'Orbitron',
-                                letterSpacing: 1.2,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            
-                            const SizedBox(height: 16),
-                            
-                            // Stats (Impact Speed / Fuel Remaining)
-                            Text(
-                              game.resultStats,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
-                                fontFamily: 'Orbitron',
-                                height: 1.5,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            
-                            const SizedBox(height: 16),
-                            
-                            // Coaching line
-                            Text(
-                              game.resultAdvice,
-                              style: const TextStyle(
-                                color: Color(0xFF00E0FF),
-                                fontSize: 13,
-                                fontFamily: 'Orbitron',
-                                height: 1.4,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            
-                            const SizedBox(height: 24),
-                            
-                            // RETRY MISSION button
-                            GestureDetector(
-                              onTap: () {
-                                _handleRetry();
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                game.resultTitle,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Orbitron',
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xCC0A0F1A),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: const Color(0xFF00E0FF),
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF00E0FF).withOpacity(0.5),
-                                      blurRadius: 12,
-                                      spreadRadius: 1,
+                                textAlign: TextAlign.center,
+                              ),
+
+                              Gap.xs,
+
+                              Text(
+                                game.resultSubtitle,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 16,
+                                  fontFamily: 'Orbitron',
+                                  letterSpacing: 1.2,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+
+                              Gap.md,
+
+                              Text(
+                                game.resultStats,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                  fontFamily: 'Orbitron',
+                                  height: 1.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+
+                              Gap.md,
+
+                              Text(
+                                game.resultAdvice,
+                                style: const TextStyle(
+                                  color: Color(0xFF00E0FF),
+                                  fontSize: 13,
+                                  fontFamily: 'Orbitron',
+                                  height: 1.4,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+
+                              Gap.md,
+
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AuroraButton(
+                                    label: 'RETRY MISSION',
+                                    onTap: _handleRetry,
+                                    filled: true,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                      horizontal: 20,
                                     ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  "RETRY MISSION",
-                                  style: TextStyle(
-                                    color: Color(0xFF00E0FF),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Orbitron',
-                                    letterSpacing: 1.1,
                                   ),
-                                ),
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 16),
-                            
-                            // EXIT TO MENU button (cyan gradient like START MISSION)
-                            GestureDetector(
-                              onTap: () {
-                                AuroraNav.pop(context);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                  horizontal: 40,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF00E0FF),
-                                      Color(0xFF00B8CC),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF00E0FF).withOpacity(0.6),
-                                      blurRadius: 20,
-                                      spreadRadius: 2,
+                                  const SizedBox(width: 12),
+                                  AuroraButton(
+                                    label: 'EXIT',
+                                    onTap: () {
+                                      AuroraNav.pop(context);
+                                    },
+                                    filled: false,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                      horizontal: 20,
                                     ),
-                                  ],
-                                ),
-                                child: const Text(
-                                  'EXIT TO MENU',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: 'Orbitron',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                    letterSpacing: 1.5,
                                   ),
-                                ),
+                                ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
+                  ),
+                ),
+              // Loading overlay on top (first 1.2s)
+              if (_showLoading)
+                Container(
+                  alignment: Alignment.center,
+                  color: const Color(0xCC0A0F1A),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      SizedBox(
+                        width: 180,
+                        child: LinearProgressIndicator(
+                          minHeight: 4,
+                          backgroundColor: Color(0x3300E0FF),
+                          valueColor: AlwaysStoppedAnimation(Color(0xFF00E0FF)),
+                        ),
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Calibrating lander systems…',
+                        style: TextStyle(
+                          fontFamily: 'Orbitron',
+                          fontSize: 12,
+                          color: Colors.white70,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -427,3 +397,11 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 }
+
+// QA Checklist
+// - No text overflows at 320dp width
+// - Buttons ≥ 56dp high
+// - All scrollables auto-scroll when dynamic content grows (MissionBrief)
+// - Overlay on GameScreen never sits behind stats or HUD
+// - Back buttons always visible and consistent style
+// - Portrait only verified

@@ -9,7 +9,7 @@ class AuroraTitle extends StatefulWidget {
   const AuroraTitle({
     super.key,
     required this.text,
-    this.fontSize = 28,
+    this.fontSize = 36,
     this.textAlign,
     this.padding,
   });
@@ -31,9 +31,10 @@ class _AuroraTitleState extends State<AuroraTitle>
       duration: const Duration(seconds: 3),
     )..repeat();
 
-    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: -1.0,
+      end: 2.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -60,8 +61,8 @@ class _AuroraTitleState extends State<AuroraTitle>
                 ],
                 stops: [
                   0.0,
-                  0.3 + (_animation.value * 0.2),
-                  0.6 + (_animation.value * 0.2),
+                  0.3 + (_animation.value * 0.16),
+                  0.6 + (_animation.value * 0.16),
                   1.0,
                 ],
                 begin: Alignment.topLeft,
@@ -79,12 +80,12 @@ class _AuroraTitleState extends State<AuroraTitle>
                 letterSpacing: 2,
                 shadows: [
                   Shadow(
-                    color: const Color(0xFF00E0FF).withOpacity(0.5),
-                    blurRadius: 15,
+                    color: const Color(0xFF00E0FF).withOpacity(0.4),
+                    blurRadius: 12,
                   ),
                   Shadow(
-                    color: const Color(0xFF00E0FF).withOpacity(0.3),
-                    blurRadius: 30,
+                    color: const Color(0xFF00E0FF).withOpacity(0.24),
+                    blurRadius: 24,
                   ),
                 ],
               ),

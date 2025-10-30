@@ -1,120 +1,59 @@
 import 'package:flutter/material.dart';
 
-class AuroraButton extends StatefulWidget {
+class AuroraButton extends StatelessWidget {
   final String label;
-  final VoidCallback? onTap;
-  final EdgeInsets? padding;
-  final double? fontSize;
-  final IconData? icon;
+  final VoidCallback onTap;
+  final bool filled; // true = gradient filled, false = outlined
+  final EdgeInsets padding;
 
   const AuroraButton({
     super.key,
     required this.label,
-    this.onTap,
-    this.padding,
-    this.fontSize,
-    this.icon,
+    required this.onTap,
+    this.filled = true,
+    this.padding = const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
   });
 
   @override
-  State<AuroraButton> createState() => _AuroraButtonState();
-}
-
-class _AuroraButtonState extends State<AuroraButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat();
-
-    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return GestureDetector(
-          onTap: widget.onTap,
-          child: Container(
-            padding: widget.padding ??
-                const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(
-                color: const Color(0xFF00E0FF).withOpacity(0.6),
-                width: 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00E0FF)
-                      .withOpacity((_animation.value * 0.3).clamp(0.0, 1.0)),
-                  blurRadius: 20,
-                  spreadRadius: 2,
-                ),
-              ],
+    final gradient = const LinearGradient(
+      colors: [Color(0xFF00E0FF), Color(0xFF00B8CC)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
+    final child = Text(
+      label,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontFamily: 'Orbitron',
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: filled ? Colors.black : const Color(0xFF00E0FF),
+        letterSpacing: 1.2,
+      ),
+    );
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: filled ? gradient : null,
+          border: filled ? null : Border.all(color: const Color(0xFF00E0FF), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF00E0FF).withOpacity(0.45),
+              blurRadius: 16,
+              spreadRadius: 1,
+              offset: const Offset(0, 2),
             ),
-            child: ShaderMask(
-              shaderCallback: (bounds) {
-                return LinearGradient(
-                  colors: const [
-                    Color(0xFF00E0FF),
-                    Color(0xFF00E0FF),
-                    Colors.white70,
-                    Color(0xFF00E0FF),
-                  ],
-                  stops: [
-                    0.0,
-                    (_animation.value * 0.3).clamp(0.0, 1.0),
-                    (_animation.value * 0.3 + 0.1).clamp(0.0, 1.0),
-                    1.0,
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ).createShader(bounds);
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.icon != null) ...[
-                    Icon(
-                      widget.icon,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    widget.label,
-                    style: TextStyle(
-                      fontFamily: 'Orbitron',
-                      fontSize: widget.fontSize ?? 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+          ],
+          color: filled ? null : const Color(0x1100E0FF),
+        ),
+        child: child,
+      ),
     );
   }
 }

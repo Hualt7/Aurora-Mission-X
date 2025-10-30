@@ -19,4 +19,3 @@ class MissionConfig {
     required this.hazardsEnabled,
   });
 }
-

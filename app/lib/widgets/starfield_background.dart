@@ -25,8 +25,10 @@ class _StarfieldBackgroundState extends State<StarfieldBackground>
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 6))
-      ..repeat();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
     _stars = List.generate(
       widget.starCount,
       (_) => _Star(
@@ -139,5 +141,3 @@ class _StarfieldPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _StarfieldPainter oldDelegate) => true;
 }
-
-

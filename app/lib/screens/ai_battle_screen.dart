@@ -58,10 +58,7 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0F1A),
-              Color(0xFF111827),
-            ],
+            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
           ),
         ),
         child: SafeArea(
@@ -136,16 +133,14 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                           color: Colors.white54,
                           letterSpacing: 1,
                         ),
-                      )
+                      ),
                     ],
                   ),
                 ),
               ),
 
               // game widget
-              Center(
-                child: GameWidget(game: game),
-              ),
+              Center(child: GameWidget(game: game)),
 
               // Player coach overlay (top-right) - only for the human player's game
               if (game.coachMessage.isNotEmpty)
@@ -153,10 +148,11 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                   top: 16,
                   right: 16,
                   child: Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: 200,
+                    constraints: const BoxConstraints(maxWidth: 200),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: const Color(0xCC0A0F1A),
                       borderRadius: BorderRadius.circular(10),
@@ -281,7 +277,8 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
               ),
 
               // END-OF-MISSION OVERLAY (winner panel)
-              if (game.aiChallengeMode && (game.missionFinished || game.battleFinished))
+              if (game.aiChallengeMode &&
+                  (game.missionFinished || game.battleFinished))
                 Container(
                   color: const Color(0xCC000000),
                   child: Center(
@@ -341,8 +338,9 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(0xFF00E0FF)
-                                            .withOpacity(0.4),
+                                        color: const Color(
+                                          0xFF00E0FF,
+                                        ).withOpacity(0.4),
                                         blurRadius: 12,
                                         spreadRadius: 1,
                                       ),
@@ -379,8 +377,9 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.redAccent
-                                            .withOpacity(0.3),
+                                        color: Colors.redAccent.withOpacity(
+                                          0.3,
+                                        ),
                                         blurRadius: 12,
                                         spreadRadius: 1,
                                       ),
@@ -412,5 +411,3 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
     );
   }
 }
-
-

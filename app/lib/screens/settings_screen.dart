@@ -21,10 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0F1A),
-              Color(0xFF111827),
-            ],
+            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
           ),
         ),
         child: SafeArea(
@@ -274,7 +271,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const Text(
                                         'Low Graphics Mode',
@@ -332,7 +330,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     color: const Color(0x2200E0FF),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                      color: const Color(
+                                        0xFF00E0FF,
+                                      ).withOpacity(0.5),
                                       width: 1,
                                     ),
                                   ),
@@ -434,4 +434,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
-

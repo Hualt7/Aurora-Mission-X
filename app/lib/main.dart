@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/game_screen.dart';
 import 'screens/ar_screen.dart';
 import 'screens/about_screen.dart';
@@ -8,6 +9,7 @@ import 'screens/training_select_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/ai_battle_screen.dart';
 import 'data/missions.dart';
+import 'widgets/aurora_background.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,12 +49,14 @@ class JustitiaQuestApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: '/',
+      initialRoute: '/splash',
       routes: {
+        '/splash': (context) => const SplashScreen(),
         '/': (context) => const HomeScreen(),
         '/mission-brief': (context) => const MissionBriefScreen(),
         '/training-select': (context) => const TrainingSelectScreen(),
-        '/game': (context) => GameScreen(mission: missions[0]), // Default to stage 1
+        '/game': (context) =>
+            GameScreen(mission: missions[0]), // Default to stage 1
         '/ar': (context) => const ArScreen(),
         '/about': (context) => const AboutScreen(),
         '/settings': (context) => const SettingsScreen(),
