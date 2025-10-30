@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:vibration/vibration.dart';
+import '../services/settings_store.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -9,9 +11,20 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _showHudOverlay = true;
+  bool _lowGraphicsMode = false;
+  
+  @override
+  void initState() {
+    super.initState();
+    // Load current settings
+    setState(() {
+      _vibrationOnImpact = SettingsStore.enableHaptics;
+      _sfxAudio = SettingsStore.enableSfx;
+    });
+  }
+  
   bool _vibrationOnImpact = true;
   bool _sfxAudio = true;
-  bool _lowGraphicsMode = false;
 
   @override
   Widget build(BuildContext context) {
@@ -192,10 +205,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 Switch(
                                   value: _vibrationOnImpact,
-                                  onChanged: (value) {
+                                  onChanged: (value) async {
                                     setState(() {
                                       _vibrationOnImpact = value;
                                     });
+                                    await SettingsStore.setHaptics(value);
                                   },
                                   activeColor: const Color(0xFF00E0FF),
                                 ),
@@ -217,14 +231,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 Switch(
                                   value: _sfxAudio,
-                                  onChanged: (value) {
+                                  onChanged: (value) async {
                                     setState(() {
                                       _sfxAudio = value;
                                     });
+                                    await SettingsStore.setSfx(value);
                                   },
                                   activeColor: const Color(0xFF00E0FF),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 12),
+                            // Test Vibration button
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: ElevatedButton(
+                                onPressed: () async {
+                                  if (await Vibration.hasVibrator() ?? false) {
+                                    await Vibration.vibrate(duration: 80);
+                                  }
+                                },
+                                child: const Text('Test Vibration'),
+                              ),
                             ),
                           ],
                         ),

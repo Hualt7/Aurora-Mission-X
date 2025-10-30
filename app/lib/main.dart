@@ -9,10 +9,11 @@ import 'screens/training_select_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/ai_battle_screen.dart';
 import 'data/missions.dart';
-import 'widgets/aurora_background.dart';
+import 'services/settings_store.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SettingsStore.load();
   runApp(const JustitiaQuestApp());
 }
 

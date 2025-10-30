@@ -1,13 +1,18 @@
 import 'dart:ui' as ui;
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_audio/flame_audio.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:vibration/vibration.dart';
 import '../models/mission_config.dart';
+import '../services/settings_store.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
+
+// Day 8 feature flag: keep sprite/flame off until art is ready
+const bool useSpriteLander = false; // Day 8 will flip to true
 
 // NOTE: Flame 1.33.0 doesn't support TapDetector mixin
 // Tap-to-retry will be handled in the Flutter UI layer (game_screen.dart)
@@ -27,7 +32,7 @@ class LanderGame extends FlameGame {
   // Flutter UI change notifier (for non-Listenable updates from Flame)
   void Function()? onStateChanged;
 
-  late RectangleComponent lander;
+  late PositionComponent lander;
   RectangleComponent? aiLander;
   late RectangleComponent landingPad;
   late TextComponent hudText;
@@ -38,15 +43,8 @@ class LanderGame extends FlameGame {
   bool aiCrashed = false;
 
   // === VISUALS ===
-  bool _spriteReady = false;
-  late SpriteComponent landerSprite;
-  late SpriteAnimationComponent flameAnim;
-  SpriteComponent? aiLanderSprite;
-
-  // Vector fallback (shows even if images are blank)
-  late RectangleComponent _landerVec;
-  late RectangleComponent _flameVec;
-  bool _useVectorFallback = false; // auto-enabled if sprite images fail
+  SpriteAnimationComponent? flameAnim;
+  
 
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
@@ -126,17 +124,40 @@ class LanderGame extends FlameGame {
   // Helper getter for night mode readability
   bool get isNight => mission.nightMode == true;
 
+  // Audio/haptics state
+  bool _engineLooping = false;
+  double _impactCooldown = 0; // seconds to avoid spam
+  double _engineFadeTimer = 0; // for safe stop
+
   @override
   Future<void> onLoad() async {
-    // Create lander
-    lander = RectangleComponent(
-      position: Vector2(size.x / 2 - 20, 100),
-      size: Vector2(40, 40),
-      paint: Paint()..color = const Color(0xFFFFFFFF),
-    );
+    // Preload audio (fast first play)
+    await FlameAudio.audioCache.loadAll([
+      'engine.mp3',
+      'touchdown.mp3',
+      'crash.mp3',
+    ]);
+
+    // --- lander visual ---
+    if (useSpriteLander) {
+      final landerSprite = await Sprite.load('assets/images/lander.png');
+      lander = SpriteComponent(
+        sprite: landerSprite,
+        position: Vector2(size.x / 2 - 20, 100),
+        size: Vector2(40, 40),
+        anchor: Anchor.topLeft,
+      );
+    } else {
+      lander = RectangleComponent(
+        position: Vector2(size.x / 2 - 20, 100),
+        size: Vector2(40, 40),
+        paint: Paint()..color = const Color(0xFFFFFFFF),
+        anchor: Anchor.topLeft,
+      );
+    }
     add(lander);
 
-    // If AI Challenge Mode, spawn AI lander (cyan-ish) near the top-left of player
+    // ----- AI lander (cyan box for AI ghost) -----
     if (aiChallengeMode) {
       aiLander = RectangleComponent(
         position: Vector2(size.x / 2 - 80, 90),
@@ -144,79 +165,6 @@ class LanderGame extends FlameGame {
         paint: Paint()..color = const Color(0xFF00E0FF),
       );
       add(aiLander!);
-    }
-
-    // --- SPRITE/VECTOR INIT (auto fallback) ---
-    try {
-      // Try to load sprite images
-      final landerSpr = Sprite(await images.load('images/lander.png'));
-      landerSprite = SpriteComponent(
-        sprite: landerSpr,
-        position: lander.position.clone(),
-        size: lander.size.clone(),
-        anchor: Anchor.topLeft,
-      );
-      add(landerSprite);
-
-      // Flame sheet (8 frames @ 32x32) – adjust later if needed
-      final sheet = await images.load('images/flame_sheet.png');
-      final anim = SpriteAnimation.fromFrameData(
-        sheet,
-        SpriteAnimationData.sequenced(
-          amount: 8, stepTime: 0.05, textureSize: Vector2(32, 32)),
-      );
-      flameAnim = SpriteAnimationComponent(
-        animation: anim,
-        size: Vector2(lander.size.x * 0.6, lander.size.y * 0.6),
-        anchor: Anchor.bottomCenter,
-        position: Vector2(lander.size.x / 2, lander.size.y),
-      );
-      flameAnim.opacity = 0.0; // hidden until thrust
-      landerSprite.add(flameAnim);
-
-      // Hide rectangle since sprite is active
-      lander.paint.color = Colors.transparent;
-
-      if (aiChallengeMode && aiLander != null) {
-        final aiSpr = Sprite(await images.load('images/lander.png'));
-        aiLanderSprite = SpriteComponent(
-          sprite: aiSpr,
-          position: aiLander!.position.clone(),
-          size: aiLander!.size.clone(),
-          anchor: Anchor.topLeft,
-        );
-        add(aiLanderSprite!);
-        aiLander!.paint.color = Colors.transparent;
-      }
-
-      _spriteReady = true;
-      _useVectorFallback = false;
-    } catch (e) {
-      // If images missing/blank → show a vector fallback so it’s visible now
-      _spriteReady = false;
-      _useVectorFallback = true;
-
-      // Cyan lander body following the physics rect
-      _landerVec = RectangleComponent(
-        position: lander.position.clone(),
-        size: lander.size.clone(),
-        paint: Paint()..color = const Color(0xFF00E0FF),
-        anchor: Anchor.topLeft,
-      );
-      add(_landerVec);
-
-      // Orange flame rectangle attached to bottom-center (opacity toggled on thrust)
-      _flameVec = RectangleComponent(
-        size: Vector2(lander.size.x * 0.22, lander.size.y * 0.5),
-        paint: Paint()..color = Colors.orangeAccent,
-        anchor: Anchor.topCenter,
-        position: Vector2(lander.size.x / 2, lander.size.y),
-      );
-      _flameVec.opacity = 0.0;
-      _landerVec.add(_flameVec);
-
-      // Keep the physics rectangle visible in night/day for now
-      lander.paint.color = Colors.transparent; // we draw _landerVec instead
     }
 
     // HUD (top-left)
@@ -234,6 +182,21 @@ class LanderGame extends FlameGame {
       ),
     );
     add(hudText);
+
+    // --- flame animation (preload; don't add yet) ---
+    if (useSpriteLander) {
+      final flameImage = await images.load('assets/images/flame_sheet.png');
+      flameAnim = SpriteAnimationComponent.fromFrameData(
+        flameImage,
+        SpriteAnimationData.sequenced(
+          amount: 4,
+          stepTime: 0.06,
+          textureSize: Vector2(16, 16),
+        ),
+      )
+        ..size = Vector2(10, 20)
+        ..anchor = Anchor.topCenter;
+    }
 
     // Compute layout constants
     groundY = size.y - uiControlHeight - groundHeight;
@@ -299,6 +262,30 @@ class LanderGame extends FlameGame {
     isLoaded = true;
   }
 
+  // Audio/haptics helper methods
+  void _startEngineSound() {
+    if (!SettingsStore.enableSfx) return;
+    if (_engineLooping) return;
+    FlameAudio.loop('engine.mp3', volume: 0.30);
+    _engineLooping = true;
+  }
+
+  void _stopEngineSound() {
+    if (!_engineLooping) return;
+    // Stop the bgm channel (which is used by loop)
+    FlameAudio.bgm.stop();
+    _engineLooping = false;
+  }
+
+  Future<void> _haptics(int ms) async {
+    if (!SettingsStore.enableHaptics) return;
+    try {
+      if (await Vibration.hasVibrator() ?? false) {
+        await Vibration.vibrate(duration: ms);
+      }
+    } catch (_) {/* ignore on unsupported devices */}
+  }
+
   @override
   void update(double dt) {
     // Prevent giant jumps if a frame lags. Limit to ~1/30s per tick.
@@ -308,22 +295,6 @@ class LanderGame extends FlameGame {
 
     super.update(dt);
 
-    // --- VISUAL SYNC (sprite or vector fallback) ---
-    if (_spriteReady) {
-      landerSprite.position = lander.position;
-      landerSprite.angle = rotationAngle;
-      flameAnim.opacity = (thrustPressed && fuel > 0) ? 1.0 : 0.0;
-
-      if (aiLanderSprite != null && aiLander != null) {
-        aiLanderSprite!.position = aiLander!.position;
-        aiLanderSprite!.angle = aiController?.rotationAngle ?? 0.0;
-      }
-    } else if (_useVectorFallback) {
-      _landerVec.position = lander.position;
-      _landerVec.angle = rotationAngle;
-      _flameVec.opacity = (thrustPressed && fuel > 0) ? 1.0 : 0.0;
-    }
-
     // Tick down coach message timer
     if (_coachTimer > 0) {
       _coachTimer -= dt;
@@ -332,6 +303,9 @@ class LanderGame extends FlameGame {
         _coachTimer = 0;
       }
     }
+
+    // Decay impact cooldown
+    if (_impactCooldown > 0) _impactCooldown -= dt;
 
     // Don't update before loaded
     if (!isLoaded) return;
@@ -387,39 +361,17 @@ class LanderGame extends FlameGame {
 
     // Apply thrust
     if (thrustPressed && fuel > 0) {
+      _engineFadeTimer = 0;
+      _startEngineSound();
+      
       final thrustX = -thrustForce * math.sin(rotationAngle);
       final thrustY = -thrustForce * math.cos(rotationAngle);
       velocity.x += thrustX * dt;
       velocity.y += thrustY * dt;
       fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
-
-      if (!_spriteReady) {
-        // rectangle color visuals when sprites are not available
-        if (isNight) {
-          lander.paint.color = const Color(0xFFFFC15A);
-          lander.paint.maskFilter = const ui.MaskFilter.blur(
-            ui.BlurStyle.outer,
-            12,
-          );
-        } else {
-          lander.paint.color = Colors.orangeAccent;
-          lander.paint.maskFilter = null;
-        }
-      }
     } else {
-      if (!_spriteReady) {
-        // idle rectangle visuals only when sprites are not used
-        if (isNight) {
-          lander.paint.color = const Color(0xFF00E0FF);
-          lander.paint.maskFilter = const ui.MaskFilter.blur(
-            ui.BlurStyle.outer,
-            12,
-          );
-        } else {
-          lander.paint.color = Colors.white;
-          lander.paint.maskFilter = null;
-        }
-      }
+      _engineFadeTimer += dt;
+      if (_engineFadeTimer > 0.12) _stopEngineSound();
     }
 
     // Apply horizontal friction (dt-scaled for consistent feel across frame rates)
@@ -429,6 +381,21 @@ class LanderGame extends FlameGame {
 
     // Update position
     lander.position += velocity * dt;
+
+    // Keep flame attached just under the lander when thrusting
+    if (useSpriteLander && flameAnim != null) {
+      final wantFlame = thrustPressed && fuel > 0;
+      final hasFlame = flameAnim!.parent != null;
+
+      if (wantFlame && !hasFlame) {
+        // Position the flame at lander bottom-center before adding
+        flameAnim!
+          ..position = Vector2(lander.size.x / 2, lander.size.y);
+        lander.add(flameAnim!);
+      } else if (!wantFlame && hasFlame) {
+        flameAnim!.removeFromParent();
+      }
+    }
 
     // --- HAZARD COLLISION CHECK ---
     hazardManager?.step(dt);
@@ -762,6 +729,11 @@ class LanderGame extends FlameGame {
   }
 
   void resetMission() {
+    // Stop any engine sound from previous run
+    _stopEngineSound();
+    _impactCooldown = 0;
+    _engineFadeTimer = 0;
+
     // physics
     velocity = Vector2.zero();
     angularVelocity = 0;
@@ -877,6 +849,31 @@ class LanderGame extends FlameGame {
     lastImpactSpeedText = "${_finalImpactSpeed.toStringAsFixed(1)} m/s";
     lastFuelRemainingText = "${_finalFuelAtEnd.toStringAsFixed(0)}%";
     lastAdviceText = advice;
+
+    // Audio/haptics on impact
+    if (title == 'LANDED SAFE ✅' || title == 'LANDED OFF TARGET 🟡') {
+      // Safe touchdown
+      if (_impactCooldown <= 0) {
+        if (SettingsStore.enableSfx) FlameAudio.play('touchdown.mp3', volume: 0.6);
+        // Soft haptics once per mission end
+        if (title == 'LANDED SAFE ✅') {
+          unawaited(_haptics(40));
+        } else {
+          unawaited(_haptics(60));
+        }
+        _impactCooldown = 0.5;
+      }
+    } else if (title == 'CRASHED ❌' || title == 'HIT HAZARD ❌') {
+      // Crash
+      if (_impactCooldown <= 0) {
+        if (SettingsStore.enableSfx) FlameAudio.play('crash.mp3', volume: 0.7);
+        unawaited(_haptics(140));
+        _impactCooldown = 0.7;
+      }
+    }
+    
+    // Always stop engine sound on mission end
+    _stopEngineSound();
 
     onMissionEnd?.call();
     _evaluateBattle();
