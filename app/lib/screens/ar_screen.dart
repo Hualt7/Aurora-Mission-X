@@ -12,11 +12,7 @@ class ArScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF001122),
-              Color(0xFF000033),
-              Color(0xFF000011),
-            ],
+            colors: [Color(0xFF001122), Color(0xFF000033), Color(0xFF000011)],
           ),
         ),
         child: SafeArea(
@@ -56,10 +52,7 @@ class ArScreen extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 40),
                   child: Text(
                     'AR camera functionality will be implemented here',
-                    style: TextStyle(
-                      color: Colors.white60,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: Colors.white60, fontSize: 16),
                     textAlign: TextAlign.center,
                   ),
                 ),

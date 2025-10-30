@@ -35,7 +35,10 @@ class LanderAIController {
     } else if (rotationAngle > 0) {
       angularVelocity -= rotationAdjustSpeed * dt;
     }
-    angularVelocity = angularVelocity.clamp(-maxRotationSpeed, maxRotationSpeed);
+    angularVelocity = angularVelocity.clamp(
+      -maxRotationSpeed,
+      maxRotationSpeed,
+    );
     rotationAngle += angularVelocity * dt;
 
     // 2) Horizontal nudge toward pad center
@@ -73,5 +76,3 @@ class LanderAIController {
     // 'thrusting' is not exposed; it's purely internal for fuel consumption.
   }
 }
-
-

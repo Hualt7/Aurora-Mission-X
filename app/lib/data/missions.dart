@@ -85,4 +85,3 @@ final List<MissionConfig> missions = [
     hazardsEnabled: false,
   ),
 ];
-

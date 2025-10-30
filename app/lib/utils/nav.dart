@@ -12,10 +12,7 @@ class AuroraNav {
         transitionDuration: const Duration(milliseconds: 300),
         reverseTransitionDuration: const Duration(milliseconds: 200),
         pageBuilder: (context, animation, secondaryAnimation) {
-          return FadeTransition(
-            opacity: animation,
-            child: page,
-          );
+          return FadeTransition(opacity: animation, child: page);
         },
       ),
     );
@@ -30,20 +27,17 @@ class AuroraNav {
         transitionDuration: const Duration(milliseconds: 350),
         reverseTransitionDuration: const Duration(milliseconds: 250),
         pageBuilder: (context, animation, secondaryAnimation) {
-          final offsetAnimation = Tween<Offset>(
-            begin: const Offset(0.0, 0.08), // slightly below
-            end: Offset.zero,
-          ).animate(CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          ));
+          final offsetAnimation =
+              Tween<Offset>(
+                begin: const Offset(0.0, 0.08), // slightly below
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              );
 
           return SlideTransition(
             position: offsetAnimation,
-            child: FadeTransition(
-              opacity: animation,
-              child: page,
-            ),
+            child: FadeTransition(opacity: animation, child: page),
           );
         },
       ),
@@ -54,4 +48,3 @@ class AuroraNav {
     Navigator.of(context).pop();
   }
 }
-

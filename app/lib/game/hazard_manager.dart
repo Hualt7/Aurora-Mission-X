@@ -5,17 +5,14 @@ import 'package:flutter/material.dart';
 
 /// One falling hazard (like a rock / debris)
 class Hazard extends PositionComponent {
-  Hazard({
-    required Vector2 startPos,
-    required this.velocity,
-  }) {
+  Hazard({required Vector2 startPos, required this.velocity}) {
     position = startPos.clone();
     size = Vector2(24, 24);
 
-    _fillPaint = Paint()
-      ..color = const Color(0xFF4A4A4A); // dark rock body
+    _fillPaint = Paint()..color = const Color(0xFF4A4A4A); // dark rock body
     _strokePaint = Paint()
-      ..color = const Color(0xFF9E9E9E) // highlight edge
+      ..color =
+          const Color(0xFF9E9E9E) // highlight edge
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
   }
@@ -45,12 +42,7 @@ class Hazard extends PositionComponent {
   }
 
   bool checkCollisionWithLander(Rect landerRect) {
-    final hazardRect = Rect.fromLTWH(
-      position.x,
-      position.y,
-      size.x,
-      size.y,
-    );
+    final hazardRect = Rect.fromLTWH(position.x, position.y, size.x, size.y);
 
     return hazardRect.overlaps(landerRect);
   }
@@ -58,10 +50,7 @@ class Hazard extends PositionComponent {
 
 /// Spawns and tracks hazards during missions where hazardsEnabled = true.
 class HazardManager extends Component {
-  HazardManager({
-    required this.gameRefSize,
-    required this.groundY,
-  });
+  HazardManager({required this.gameRefSize, required this.groundY});
 
   final Vector2 gameRefSize;
   final double groundY;
@@ -98,7 +87,7 @@ class HazardManager extends Component {
 
     // Give it some downward speed and slight horizontal drift
     final vx = (_rand.nextDouble() * 60 - 30); // -30..30
-    final vy = 120 + _rand.nextDouble() * 40;  // 120..160
+    final vy = 120 + _rand.nextDouble() * 40; // 120..160
 
     final hazard = Hazard(
       startPos: Vector2(spawnX, spawnY),
@@ -137,4 +126,3 @@ class HazardManager extends Component {
     }
   }
 }
-

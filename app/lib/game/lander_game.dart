@@ -23,7 +23,7 @@ class LanderGame extends FlameGame {
   final void Function()? onMissionEnd;
   final void Function()? onMissionReset;
   final bool aiChallengeMode;
-  
+
   // Flutter UI change notifier (for non-Listenable updates from Flame)
   void Function()? onStateChanged;
 
@@ -36,14 +36,14 @@ class LanderGame extends FlameGame {
   bool aiFinished = false;
   bool aiLandedSafe = false;
   bool aiCrashed = false;
-  
+
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
   final double safeLandingSpeed = 140; // was 50, too strict for gravity=200
-  
+
   final double uiControlHeight = 120.0; // height of the bottom control bar
-  final double groundHeight = 60.0;     // rock ground strip
-  
+  final double groundHeight = 60.0; // rock ground strip
+
   // layout constants (computed in onLoad)
   double groundY = 0;
   double padY = 0;
@@ -63,33 +63,33 @@ class LanderGame extends FlameGame {
   int score = 0;
   bool missionFinished = false;
   double elapsedTime = 0.0;
-  
+
   // PLAYER result tracking for AI Challenge
   bool playerFinished = false;
   bool playerLandedSafe = false;
   bool playerCrashed = false;
-  
+
   // AI Challenge summary
   bool battleFinished = false;
   String battleResultTitle = '';
   String battleResultDetail = '';
-  
+
   // WIND state
-  double currentWindX = 0.0;        // actual wind applied right now
-  double _windTargetX = 0.0;        // where the wind is trying to go
-  double _windTimer = 0.0;          // time accumulator for gust logic
-  
+  double currentWindX = 0.0; // actual wind applied right now
+  double _windTargetX = 0.0; // where the wind is trying to go
+  double _windTimer = 0.0; // time accumulator for gust logic
+
   // landing result tracking
   String? landingResult; // "LANDED SAFE", "CRASHED", "LANDED OFF TARGET"
   String? resultTitleOverride; // For special cases like "HIT HAZARD ❌"
   double impactSpeed = 0;
   double lastImpactSpeed = 0.0;
-  
+
   // store last result info for overlay
   String lastImpactSpeedText = "";
   String lastFuelRemainingText = "";
   String lastAdviceText = "";
-  
+
   // Private fields for final result data
   String _finalSubtitle = '';
   String _finalAdvice = '';
@@ -103,7 +103,7 @@ class LanderGame extends FlameGame {
 
   // loading state
   bool isLoaded = false;
-  
+
   // HUD display smoothing
   double _displayAltitude = 0;
   double _displayVSpeed = 0;
@@ -157,10 +157,7 @@ class LanderGame extends FlameGame {
 
     // Create landing pad
     landingPad = RectangleComponent(
-      position: Vector2(
-        size.x / 2 - landingPadWidth / 2,
-        padY,
-      ),
+      position: Vector2(size.x / 2 - landingPadWidth / 2, padY),
       size: Vector2(landingPadWidth, landingPadHeight),
       paint: Paint()
         ..shader = ui.Gradient.linear(
@@ -182,9 +179,9 @@ class LanderGame extends FlameGame {
           landingPadWidth * 1.2,
           // colors inner→outer
           const [
-            Color(0xFF00E0FF),   // bright cyan core
-            Color(0x5500E0FF),   // softer cyan halo
-            Color(0x0000E0FF),   // fade to transparent
+            Color(0xFF00E0FF), // bright cyan core
+            Color(0x5500E0FF), // softer cyan halo
+            Color(0x0000E0FF), // fade to transparent
           ],
           // stops
           [0.0, 0.4, 1.0],
@@ -211,10 +208,7 @@ class LanderGame extends FlameGame {
 
     // Initialize hazard manager if hazards are enabled
     if (mission.hazardsEnabled) {
-      hazardManager = HazardManager(
-        gameRefSize: size,
-        groundY: groundY,
-      );
+      hazardManager = HazardManager(gameRefSize: size, groundY: groundY);
     }
 
     // Mark as loaded
@@ -251,7 +245,10 @@ class LanderGame extends FlameGame {
     // Apply rotation input
     if (leftPressed) angularVelocity -= rotationForce * dt;
     if (rightPressed) angularVelocity += rotationForce * dt;
-    angularVelocity = angularVelocity.clamp(-maxRotationSpeed, maxRotationSpeed);
+    angularVelocity = angularVelocity.clamp(
+      -maxRotationSpeed,
+      maxRotationSpeed,
+    );
     rotationAngle += angularVelocity * dt;
     lander.angle = rotationAngle;
 
@@ -277,7 +274,11 @@ class LanderGame extends FlameGame {
       // smoothly move currentWindX toward _windTargetX
       // (like lerp each frame)
       const windResponse = 1.5; // how fast it follows target
-      currentWindX = ui.lerpDouble(currentWindX, _windTargetX, dt * windResponse)!;
+      currentWindX = ui.lerpDouble(
+        currentWindX,
+        _windTargetX,
+        dt * windResponse,
+      )!;
 
       // apply wind as horizontal acceleration
       // feels like "the air is pushing me sideways"
@@ -296,7 +297,10 @@ class LanderGame extends FlameGame {
       if (isNight) {
         // warm engine glow in the dark
         lander.paint.color = const Color(0xFFFFC15A); // soft amber
-        lander.paint.maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.outer, 12);
+        lander.paint.maskFilter = const ui.MaskFilter.blur(
+          ui.BlurStyle.outer,
+          12,
+        );
       } else {
         lander.paint.color = Colors.orangeAccent;
         lander.paint.maskFilter = null;
@@ -306,7 +310,10 @@ class LanderGame extends FlameGame {
       if (isNight) {
         // muted cyan so you can still see the craft at night
         lander.paint.color = const Color(0xFF00E0FF);
-        lander.paint.maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.outer, 12);
+        lander.paint.maskFilter = const ui.MaskFilter.blur(
+          ui.BlurStyle.outer,
+          12,
+        );
       } else {
         lander.paint.color = Colors.white;
         lander.paint.maskFilter = null;
@@ -340,7 +347,8 @@ class LanderGame extends FlameGame {
         _finalizeResult(
           title: "HIT HAZARD ❌",
           subtitle: "Collision detected",
-          advice: "Avoid incoming debris. Stay mobile and don't hover under rocks.",
+          advice:
+              "Avoid incoming debris. Stay mobile and don't hover under rocks.",
           awardScore: false,
           landedOnPad: false,
         );
@@ -363,7 +371,10 @@ class LanderGame extends FlameGame {
 
     // -------------------- COACHING TRIGGERS (pre-result logic) --------------------
     // Altitude above ground
-    final double altitude = (groundY - lander.position.y).clamp(0, double.infinity);
+    final double altitude = (groundY - lander.position.y).clamp(
+      0,
+      double.infinity,
+    );
     // High vertical speed warning (falling fast)
     final verticalSpeed = velocity.y;
     if (!gameEnded && verticalSpeed > 180) {
@@ -386,7 +397,8 @@ class LanderGame extends FlameGame {
     if (!gameEnded &&
         horizontallyOnPad &&
         landerBottom >= padTopY &&
-        landerBottom <= padTopY + 10) { // small tolerance
+        landerBottom <= padTopY + 10) {
+      // small tolerance
 
       // snap to sit exactly on top of the pad
       lander.position.y = padTopY - lander.size.y;
@@ -438,7 +450,8 @@ class LanderGame extends FlameGame {
         _finalizeResult(
           title: "CRASHED ❌",
           subtitle: "Hard impact",
-          advice: "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
+          advice:
+              "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
           awardScore: false,
           landedOnPad: false,
         );
@@ -450,7 +463,10 @@ class LanderGame extends FlameGame {
     _updateHUD();
 
     // -------------------- AI CHALLENGE MODE --------------------
-    if (aiChallengeMode && aiLander != null && aiController != null && !aiFinished) {
+    if (aiChallengeMode &&
+        aiLander != null &&
+        aiController != null &&
+        !aiFinished) {
       final controller = aiController!;
 
       // Step AI logic with current world state
@@ -468,7 +484,10 @@ class LanderGame extends FlameGame {
       aiLander!.position += controller.velocity * dt;
 
       // Collisions with hazards for AI
-      if (mission.hazardsEnabled && hazardManager != null && !controller.hasCrashed && !controller.hasLanded) {
+      if (mission.hazardsEnabled &&
+          hazardManager != null &&
+          !controller.hasCrashed &&
+          !controller.hasLanded) {
         final aiRect = Rect.fromLTWH(
           aiLander!.position.x,
           aiLander!.position.y,
@@ -552,12 +571,7 @@ class LanderGame extends FlameGame {
     // ground strip
     final groundPaint = Paint()..color = const Color(0xFF2B2B33);
     canvas.drawRect(
-      Rect.fromLTWH(
-        0,
-        groundY,
-        size.x,
-        groundHeight,
-      ),
+      Rect.fromLTWH(0, groundY, size.x, groundHeight),
       groundPaint,
     );
 
@@ -590,10 +604,7 @@ class LanderGame extends FlameGame {
     // 2. NIGHT OVERLAY
     if (isNight) {
       // 2a. faint global dark layer (less aggressive than before)
-      canvas.saveLayer(
-        Rect.fromLTWH(0, 0, size.x, size.y),
-        Paint(),
-      );
+      canvas.saveLayer(Rect.fromLTWH(0, 0, size.x, size.y), Paint());
 
       // fill with semi-transparent black
       canvas.drawRect(
@@ -609,37 +620,23 @@ class LanderGame extends FlameGame {
       );
 
       final spotlightPaint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.transparent,
-            Colors.black.withOpacity(0.9),
-          ],
-          stops: const [0.0, 1.0],
-        ).createShader(
-          Rect.fromCircle(center: landerCenter, radius: spotlightRadius),
-        )
+        ..shader =
+            RadialGradient(
+              colors: [Colors.transparent, Colors.black.withOpacity(0.9)],
+              stops: const [0.0, 1.0],
+            ).createShader(
+              Rect.fromCircle(center: landerCenter, radius: spotlightRadius),
+            )
         ..blendMode = BlendMode.dstOut;
 
-      canvas.drawCircle(
-        landerCenter,
-        spotlightRadius,
-        spotlightPaint,
-      );
+      canvas.drawCircle(landerCenter, spotlightRadius, spotlightPaint);
 
       canvas.restore();
 
       // 2c. faint horizon line so player knows where the floor is
       final horizonPaint = Paint()
         ..color = const Color(0xFF00E0FF).withOpacity(0.15);
-      canvas.drawRect(
-        Rect.fromLTWH(
-          0,
-          groundY - 2,
-          size.x,
-          2,
-        ),
-        horizonPaint,
-      );
+      canvas.drawRect(Rect.fromLTWH(0, groundY - 2, size.x, 2), horizonPaint);
     }
   }
 
@@ -674,7 +671,7 @@ class LanderGame extends FlameGame {
 
     // refuel from mission config
     fuel = mission.startingFuel;
-    
+
     // reset HUD display smoothing
     _displayAltitude = 0;
     _displayVSpeed = 0;
@@ -715,7 +712,7 @@ class LanderGame extends FlameGame {
         aiLander!.position = Vector2(size.x / 2 - 80, 90);
       }
     }
-    
+
     // clear summary info
     resultTitleOverride = null;
     lastImpactSpeedText = "";
@@ -731,7 +728,7 @@ class LanderGame extends FlameGame {
     // tell Flutter UI
     onMissionReset?.call();
   }
-  
+
   void _showSummary() {
     // This method is kept for future use if needed, but UI rendering is now in Flutter
   }
@@ -758,7 +755,8 @@ class LanderGame extends FlameGame {
     playerFinished = true;
     // Map player outcome flags for AI battle
     final titleNow = title;
-    playerLandedSafe = (titleNow == "LANDED SAFE ✅" || titleNow == "LANDED OFF TARGET 🟡");
+    playerLandedSafe =
+        (titleNow == "LANDED SAFE ✅" || titleNow == "LANDED OFF TARGET 🟡");
     playerCrashed = (titleNow == "CRASHED ❌" || titleNow == "HIT HAZARD ❌");
 
     // Freeze motion
@@ -769,7 +767,8 @@ class LanderGame extends FlameGame {
     resultTitleOverride = title;
     _finalSubtitle = subtitle;
     _finalAdvice = advice;
-    _finalImpactSpeed = lastImpactSpeed;     // make sure lastImpactSpeed is set before calling this
+    _finalImpactSpeed =
+        lastImpactSpeed; // make sure lastImpactSpeed is set before calling this
     _finalFuelAtEnd = fuel;
 
     // Build summary text for compatibility with existing getters
@@ -782,9 +781,15 @@ class LanderGame extends FlameGame {
 
     // Final AURORA debrief message
     if (title == 'LANDED SAFE ✅' || title == 'LANDED OFF TARGET 🟡') {
-      showCoachMessage('AURORA: TOUCHDOWN CONFIRMED. WELL DONE.', durationSeconds: 4.0);
+      showCoachMessage(
+        'AURORA: TOUCHDOWN CONFIRMED. WELL DONE.',
+        durationSeconds: 4.0,
+      );
     } else if (title == 'CRASHED ❌' || title == 'HIT HAZARD ❌') {
-      showCoachMessage('AURORA: IMPACT FAILURE. YOU MUST SLOW BEFORE CONTACT.', durationSeconds: 4.0);
+      showCoachMessage(
+        'AURORA: IMPACT FAILURE. YOU MUST SLOW BEFORE CONTACT.',
+        durationSeconds: 4.0,
+      );
     }
   }
 
