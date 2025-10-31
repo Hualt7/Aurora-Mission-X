@@ -263,21 +263,6 @@ class StageBriefScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AuroraButton(
-                      label: 'RACE AURORA_AI (BETA)',
-                      onTap: () {
-                        AuroraNav.pushSlideUp(
-                          context: context,
-                          page: GameScreen(mission: mission, aiChallengeMode: true),
-                        );
-                      },
-                      style: AuroraButtonStyle.outline,
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-                    ),
-                  ),
                 ],
               );
             },
