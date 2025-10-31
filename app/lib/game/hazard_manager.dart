@@ -5,20 +5,37 @@ import 'package:flutter/material.dart';
 
 /// One falling hazard (like a rock / debris)
 class Hazard extends PositionComponent {
-  Hazard({required Vector2 startPos, required this.velocity}) {
+  Hazard({
+    required Vector2 startPos,
+    required this.velocity,
+    Sprite? rockSprite,
+  }) {
     position = startPos.clone();
     size = Vector2(24, 24);
-
-    _fillPaint = Paint()..color = const Color(0xFF4A4A4A); // dark rock body
+    
+    _rockSprite = rockSprite;
+    _useSprite = rockSprite != null;
+    
+    // Fallback paint for rectangle rendering
+    _fillPaint = Paint()
+      ..color = const Color(0xFF4A4A4A); // dark rock body
     _strokePaint = Paint()
-      ..color =
-          const Color(0xFF9E9E9E) // highlight edge
+      ..color = const Color(0xFF9E9E9E) // highlight edge
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
+    
+    // Random rotation drift
+    _rotationSpeed = (math.Random().nextDouble() - 0.5) * 0.5; // -0.25 to 0.25 rad/s
+    _rotation = math.Random().nextDouble() * 2 * math.pi; // random initial rotation
   }
 
   /// Current velocity (px/sec) of this hazard.
   Vector2 velocity;
+  
+  Sprite? _rockSprite;
+  bool _useSprite = false;
+  double _rotation = 0.0;
+  double _rotationSpeed = 0.0;
 
   late final Paint _fillPaint;
   late final Paint _strokePaint;
@@ -27,22 +44,47 @@ class Hazard extends PositionComponent {
   void update(double dt) {
     // basic fall
     position += velocity * dt;
+    // Apply rotation drift
+    _rotation += _rotationSpeed * dt;
+    if (_useSprite) {
+      angle = _rotation;
+    }
   }
 
   @override
   void render(Canvas canvas) {
-    // draw a rounded-ish rock
-    final rect = Rect.fromLTWH(0, 0, size.x, size.y);
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+    if (_useSprite && _rockSprite != null) {
+      // Use sprite rendering with rotation
+      canvas.save();
+      canvas.translate(size.x / 2, size.y / 2);
+      canvas.rotate(_rotation);
+      canvas.translate(-size.x / 2, -size.y / 2);
+      _rockSprite!.render(
+        canvas,
+        position: Vector2.zero(),
+        size: size,
+        anchor: Anchor.center,
+      );
+      canvas.restore();
+    } else {
+      // Fallback: draw a rounded-ish rock
+      final rect = Rect.fromLTWH(0, 0, size.x, size.y);
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(6));
 
-    // body
-    canvas.drawRRect(rrect, _fillPaint);
-    // edge light
-    canvas.drawRRect(rrect, _strokePaint);
+      // body
+      canvas.drawRRect(rrect, _fillPaint);
+      // edge light
+      canvas.drawRRect(rrect, _strokePaint);
+    }
   }
 
   bool checkCollisionWithLander(Rect landerRect) {
-    final hazardRect = Rect.fromLTWH(position.x, position.y, size.x, size.y);
+    final hazardRect = Rect.fromLTWH(
+      position.x,
+      position.y,
+      size.x,
+      size.y,
+    );
 
     return hazardRect.overlaps(landerRect);
   }
@@ -50,10 +92,16 @@ class Hazard extends PositionComponent {
 
 /// Spawns and tracks hazards during missions where hazardsEnabled = true.
 class HazardManager extends Component {
-  HazardManager({required this.gameRefSize, required this.groundY});
+  HazardManager({
+    required this.gameRefSize,
+    required this.groundY,
+    Sprite? rockSprite,
+  }) : _rockSprite = rockSprite;
 
   final Vector2 gameRefSize;
   final double groundY;
+  
+  final Sprite? _rockSprite;
 
   final List<Hazard> _hazards = [];
   double _spawnTimer = 0.0;
@@ -87,11 +135,12 @@ class HazardManager extends Component {
 
     // Give it some downward speed and slight horizontal drift
     final vx = (_rand.nextDouble() * 60 - 30); // -30..30
-    final vy = 120 + _rand.nextDouble() * 40; // 120..160
+    final vy = 120 + _rand.nextDouble() * 40;  // 120..160
 
     final hazard = Hazard(
       startPos: Vector2(spawnX, spawnY),
       velocity: Vector2(vx, vy),
+      rockSprite: _rockSprite, // Pass sprite if loaded, null otherwise
     );
 
     _hazards.add(hazard);
@@ -126,3 +175,4 @@ class HazardManager extends Component {
     }
   }
 }
+
