@@ -43,6 +43,11 @@ class _GameScreenState extends State<GameScreen> {
       },
     );
 
+    // Guarantee a clean slate every time you open the screen
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      game.resetControls();
+    });
+
     _uiTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (!mounted) return;
       setState(() {
@@ -130,18 +135,11 @@ class _GameScreenState extends State<GameScreen> {
                 height: 120,
                 child: IgnorePointer(
                   ignoring: game.missionFinished,
-                  child: GestureDetector(
-                    onTapDown: (_) {
-                      if (!game.missionFinished) {
-                        game.leftPressed = true;
-                      }
-                    },
-                    onTapUp: (_) {
-                      game.leftPressed = false;
-                    },
-                    onTapCancel: () {
-                      game.leftPressed = false;
-                    },
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (_) => game.leftPressed = true,
+                    onPointerUp: (_) => game.leftPressed = false,
+                    onPointerCancel: (_) => game.leftPressed = false,
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0x2200FF00),
@@ -173,18 +171,11 @@ class _GameScreenState extends State<GameScreen> {
                 height: 120,
                 child: IgnorePointer(
                   ignoring: game.missionFinished,
-                  child: GestureDetector(
-                    onTapDown: (_) {
-                      if (!game.missionFinished) {
-                        game.thrustPressed = true;
-                      }
-                    },
-                    onTapUp: (_) {
-                      game.thrustPressed = false;
-                    },
-                    onTapCancel: () {
-                      game.thrustPressed = false;
-                    },
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (_) => game.thrustPressed = true,
+                    onPointerUp: (_) => game.thrustPressed = false,
+                    onPointerCancel: (_) => game.thrustPressed = false,
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0x22FF0000),
@@ -216,18 +207,11 @@ class _GameScreenState extends State<GameScreen> {
                 height: 120,
                 child: IgnorePointer(
                   ignoring: game.missionFinished,
-                  child: GestureDetector(
-                    onTapDown: (_) {
-                      if (!game.missionFinished) {
-                        game.rightPressed = true;
-                      }
-                    },
-                    onTapUp: (_) {
-                      game.rightPressed = false;
-                    },
-                    onTapCancel: () {
-                      game.rightPressed = false;
-                    },
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (_) => game.rightPressed = true,
+                    onPointerUp: (_) => game.rightPressed = false,
+                    onPointerCancel: (_) => game.rightPressed = false,
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0x220000FF),

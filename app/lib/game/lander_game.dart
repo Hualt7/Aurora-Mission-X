@@ -110,6 +110,13 @@ class LanderGame extends FlameGame {
   bool rightPressed = false;
   bool thrustPressed = false;
 
+  // Helper to reset all controls
+  void resetControls() {
+    leftPressed = false;
+    rightPressed = false;
+    thrustPressed = false;
+  }
+
   // loading state
   bool isLoaded = false;
 
@@ -128,6 +135,21 @@ class LanderGame extends FlameGame {
   bool _engineLooping = false;
   double _impactCooldown = 0; // seconds to avoid spam
   double _engineFadeTimer = 0; // for safe stop
+
+  // Parallax stars
+  final List<Offset> _starsNear = [];
+  final List<Offset> _starsFar = [];
+  double _starScroll = 0;
+  final int _starCountNear = 45;
+  final int _starCountFar = 70;
+
+  // Timer for pulsing effects
+  double timer = 0;
+
+  // Landing pad pulse (size + brightness)
+  double _padPulseT = 0.0;
+  late Vector2 _padBaseSize; // (landingPadWidth, landingPadHeight)
+  late Vector2 _padBasePos;  // top-left of the pad (kept fixed on Y)
 
   @override
   Future<void> onLoad() async {
@@ -237,6 +259,16 @@ class LanderGame extends FlameGame {
 
     add(landingPad);
 
+    // Save base size/pos for pulse animation
+    _padBaseSize = Vector2(landingPadWidth, landingPadHeight);
+    _padBasePos  = Vector2(
+      size.x / 2 - landingPadWidth / 2,
+      padY,
+    );
+
+    // If there's any old big blue halo code around the pad, remove it.
+    // We'll pulse the pad rectangle itself.
+
     // Initialize fuel from mission config
     fuel = mission.startingFuel;
 
@@ -258,8 +290,26 @@ class LanderGame extends FlameGame {
       hazardManager = HazardManager(gameRefSize: size, groundY: groundY);
     }
 
+    // Seed stars with stable positions
+    final rnd = math.Random(42);
+    for (int i = 0; i < _starCountFar; i++) {
+      _starsFar.add(Offset(
+        rnd.nextDouble() * size.x,
+        rnd.nextDouble() * size.y,
+      ));
+    }
+    for (int i = 0; i < _starCountNear; i++) {
+      _starsNear.add(Offset(
+        rnd.nextDouble() * size.x,
+        rnd.nextDouble() * size.y,
+      ));
+    }
+
     // Mark as loaded
     isLoaded = true;
+    
+    // Ensure clean start
+    resetControls();
   }
 
   // Audio/haptics helper methods
@@ -295,6 +345,14 @@ class LanderGame extends FlameGame {
 
     super.update(dt);
 
+    // Defensive guard: ensure controls can't apply while ended or loading
+    if (!isLoaded || gameEnded) {
+      thrustPressed = false;
+      leftPressed = false;
+      rightPressed = false;
+      return;
+    }
+
     // Tick down coach message timer
     if (_coachTimer > 0) {
       _coachTimer -= dt;
@@ -307,14 +365,12 @@ class LanderGame extends FlameGame {
     // Decay impact cooldown
     if (_impactCooldown > 0) _impactCooldown -= dt;
 
-    // Don't update before loaded
-    if (!isLoaded) return;
-
-    // Don't update if game ended
-    if (gameEnded) return;
+    // Subtle parallax scroll
+    _starScroll += dt * 8; // px per second
 
     // Track elapsed time
     elapsedTime += dt;
+    timer += dt;
 
     // Apply rotation input
     if (leftPressed) angularVelocity -= rotationForce * dt;
@@ -425,11 +481,65 @@ class LanderGame extends FlameGame {
       }
     }
 
+    // --- LANDING PAD PULSE (size + slight brightness) ---
+    _padPulseT += dt;
+
+    // 0.8 Hz pulse, ~6% scale change (subtle)
+    const double freqHz = 0.8;
+    const double amp = 0.06;
+    final double s = 1.0 + amp * math.sin(2 * math.pi * freqHz * _padPulseT);
+
+    // Keep the TOP of the pad fixed (so your padTopY math doesn't change),
+    // keep horizontal center aligned.
+    final double baseW = _padBaseSize.x;
+    final double baseH = _padBaseSize.y;
+    final double newW  = baseW * s;
+    final double newH  = baseH * s;
+
+    final double centerX = _padBasePos.x + baseW / 2;
+    landingPad.position.x = centerX - newW / 2;
+    landingPad.position.y = _padBasePos.y; // top Y stays fixed
+    landingPad.size.setValues(newW, newH);
+
+    // Gentle brightness pulsation (alpha shift)
+    final double alphaPulse = 0.85 + 0.15 * (0.5 + 0.5 * math.sin(2 * math.pi * freqHz * _padPulseT));
+    // Rebuild the pad's paint with the same gradient, a touch brighter
+    // (If you use a solid color, just tweak color.withOpacity(alphaPulse).)
+    if (isNight) {
+      landingPad.paint = Paint()
+        ..shader = ui.Gradient.radial(
+          // center of glow
+          ui.Offset(landingPad.size.x / 2, landingPad.size.y / 2),
+          // radius of glow
+          _padBaseSize.x * 1.2 * s, // scale radius with pulse
+          // colors inner→outer
+          [
+            const Color(0xFF00E0FF).withOpacity(alphaPulse),
+            const Color(0x5500E0FF).withOpacity(alphaPulse * 0.5),
+            const Color(0x0000E0FF),
+          ],
+          // stops
+          [0.0, 0.4, 1.0],
+        );
+    } else {
+      landingPad.paint = Paint()
+        ..shader = ui.Gradient.linear(
+          const ui.Offset(0, 0),
+          ui.Offset(0, landingPad.size.y),
+          [
+            const Color(0xFF00E0FF).withOpacity(alphaPulse),
+            const Color(0xFF003B47).withOpacity(alphaPulse * 0.9),
+          ],
+        );
+    }
+
     // Landing collision calculations
     final double groundY = size.y - uiControlHeight - groundHeight;
     final double landerBottom = lander.position.y + lander.size.y;
 
     // pad collision surface (the top of the pad)
+    // You likely already have this, but verify these lines still read from
+    // landingPad after the pulse update above:
     final double padTopY = landingPad.position.y;
     final double padLeft = landingPad.position.x;
     final double padRight = landingPad.position.x + landingPad.size.x;
@@ -626,6 +736,22 @@ class LanderGame extends FlameGame {
     final bgPaint = Paint()..color = const Color(0xFF000010);
     canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
 
+    // --- Starfield ---
+    final starPaintFar = Paint()..color = Colors.white.withOpacity(0.35);
+    final starPaintNear = Paint()..color = Colors.white.withOpacity(0.75);
+
+    // Far layer (moves slower)
+    for (final s in _starsFar) {
+      final y = (s.dy + _starScroll * 0.3) % size.y;
+      canvas.drawCircle(Offset(s.dx, y), 0.7, starPaintFar);
+    }
+
+    // Near layer (moves a bit faster)
+    for (final s in _starsNear) {
+      final y = (s.dy + _starScroll * 0.6) % size.y;
+      canvas.drawCircle(Offset(s.dx, y), 1.0, starPaintNear);
+    }
+
     // subtle glow at top
     final glowPaint = Paint()
       ..shader = RadialGradient(
@@ -643,6 +769,55 @@ class LanderGame extends FlameGame {
       Rect.fromLTWH(0, groundY, size.x, groundHeight),
       groundPaint,
     );
+
+    // --- Landing pad tight glow (breathing) ---
+    if (landingPad.isMounted) {
+      final pulse = (math.sin(_padPulseT * (2 * math.pi) / 1.6) * 0.5 + 0.5); // 0..1
+      final haloOpacity = ui.lerpDouble(0.18, 0.35, pulse)!;    // subtle → medium
+      final haloBlurPx  = ui.lerpDouble(3.0, 7.0, pulse)!;      // 3..7 px blur
+      final haloExpand  = 6.0;                                // ~6px outward
+
+      final r = RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          landingPad.position.x - haloExpand / 2,
+          landingPad.position.y - haloExpand / 2,
+          landingPad.size.x + haloExpand,
+          landingPad.size.y + haloExpand,
+        ),
+        const Radius.circular(4),
+      );
+
+      final haloPaint = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(haloOpacity)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, haloBlurPx);
+
+      // tight cyan halo, no giant circle
+      canvas.drawRRect(r, haloPaint);
+
+      // Optional: pad surface itself to breathe a little
+      final padFill = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(0.06 + 0.04 * pulse);
+      canvas.drawRect(
+        Rect.fromLTWH(landingPad.position.x, landingPad.position.y,
+            landingPad.size.x, landingPad.size.y),
+        padFill,
+      );
+    }
+
+    // --- Night HUD backing panel ---
+    if (mission.nightMode) {
+      final panelPaint = Paint()..color = const Color(0xFF000000).withOpacity(0.35);
+      // Place behind your HUD top-left region (adjust width/height if needed)
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(8, 8, 160, 76), // enough for ALT/VSPD/FUEL/SCORE
+          const Radius.circular(8),
+        ),
+        panelPaint,
+      );
+    }
 
     // draw landingPad, lander, hazards, etc.
     super.render(canvas);
@@ -755,6 +930,9 @@ class LanderGame extends FlameGame {
     _windTargetX = mission.windX;
     _windTimer = 0.0;
     elapsedTime = 0.0;
+    timer = 0.0;
+    _padPulseT = 0.0;
+    _starScroll = 0.0;
 
     // reset hazards if present
     hazardManager?.reset();
@@ -798,6 +976,9 @@ class LanderGame extends FlameGame {
     _finalImpactSpeed = 0.0;
     _finalFuelAtEnd = 0.0;
     lastImpactSpeed = 0.0;
+
+    // Also clear any stuck input on retry
+    resetControls();
 
     // tell Flutter UI
     onMissionReset?.call();

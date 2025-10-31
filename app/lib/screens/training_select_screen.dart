@@ -345,7 +345,7 @@ class _MissionCardState extends State<_MissionCard>
                   child: AuroraButton(
                     label: 'START',
                     onTap: widget.onStart,
-                    filled: false,
+                    style: AuroraButtonStyle.outline,
                     padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
                   ),
                 ),

@@ -258,7 +258,7 @@ class StageBriefScreen extends StatelessWidget {
                             page: GameScreen(mission: mission),
                           );
                         },
-                        filled: true,
+                        style: AuroraButtonStyle.filled,
                         padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 24),
                       ),
                     ),
@@ -274,7 +274,7 @@ class StageBriefScreen extends StatelessWidget {
                           page: GameScreen(mission: mission, aiChallengeMode: true),
                         );
                       },
-                      filled: false,
+                      style: AuroraButtonStyle.outline,
                       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
                     ),
                   ),

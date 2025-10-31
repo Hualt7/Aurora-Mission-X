@@ -228,7 +228,7 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
                                 page: const TrainingSelectScreen(),
                               );
                             },
-                            filled: true,
+                            style: AuroraButtonStyle.filled,
                           ),
                         ),
                       ),

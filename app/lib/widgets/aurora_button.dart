@@ -1,58 +1,88 @@
+// lib/widgets/aurora_button.dart
 import 'package:flutter/material.dart';
+import '../theme/aurora_theme.dart';
 
-class AuroraButton extends StatelessWidget {
+enum AuroraButtonStyle { filled, outline }
+
+class AuroraButton extends StatefulWidget {
   final String label;
   final VoidCallback onTap;
-  final bool filled; // true = gradient filled, false = outlined
+  final AuroraButtonStyle style;
+
+  /// Backward-compat: old code used `filled: true/false`.
+  /// If provided, it overrides `style` (true = filled, false = outline).
+  final bool? filled;
+
   final EdgeInsets padding;
+  final double fontSize;
 
   const AuroraButton({
     super.key,
     required this.label,
     required this.onTap,
-    this.filled = true,
-    this.padding = const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+    this.style = AuroraButtonStyle.filled,
+    this.filled, // <— legacy param is optional
+    this.padding = const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
+    this.fontSize = 16,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final gradient = const LinearGradient(
-      colors: [Color(0xFF00E0FF), Color(0xFF00B8CC)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
+  State<AuroraButton> createState() => _AuroraButtonState();
+}
 
-    final child = Text(
-      label,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontFamily: 'Orbitron',
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: filled ? Colors.black : const Color(0xFF00E0FF),
-        letterSpacing: 1.2,
-      ),
+class _AuroraButtonState extends State<AuroraButton>
+    with SingleTickerProviderStateMixin {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Map legacy `filled:` to style if present
+    final effectiveIsFilled = widget.filled ?? (widget.style == AuroraButtonStyle.filled);
+    final decoration = BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      gradient: effectiveIsFilled ? AuroraTheme.buttonGradient : null,
+      border: effectiveIsFilled
+          ? null
+          : Border.all(
+              color: AuroraTheme.cyan,
+              width: 2,
+            ),
+      boxShadow: [
+        BoxShadow(
+          color: AuroraTheme.cyan.withOpacity(effectiveIsFilled ? 0.6 : 0.4),
+          blurRadius: effectiveIsFilled ? 20 : 15,
+          spreadRadius: effectiveIsFilled ? 2 : 1,
+        ),
+      ],
+      color: effectiveIsFilled ? null : Colors.transparent,
     );
 
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: filled ? gradient : null,
-          border: filled ? null : Border.all(color: const Color(0xFF00E0FF), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00E0FF).withOpacity(0.45),
-              blurRadius: 16,
-              spreadRadius: 1,
-              offset: const Offset(0, 2),
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        scale: _pressed ? 0.96 : 1.0,
+        child: Container(
+          padding: widget.padding,
+          decoration: decoration,
+          child: Text(
+            widget.label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Orbitron',
+              fontSize: widget.fontSize,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.5,
+              color: effectiveIsFilled ? Colors.white : AuroraTheme.cyan,
             ),
-          ],
-          color: filled ? null : const Color(0x1100E0FF),
+          ),
         ),
-        child: child,
       ),
     );
   }

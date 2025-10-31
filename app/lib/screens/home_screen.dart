@@ -126,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             child: AuroraButton(
                               label: 'START MISSION',
                               onTap: () => pushFade(context, const MissionBriefScreen()),
-                              filled: true,
+                              style: AuroraButtonStyle.filled,
                               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
                             ),
                           );
@@ -138,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       AuroraButton(
                         label: 'ABOUT THE PROJECT',
                         onTap: () => pushFade(context, const AboutScreen()),
-                        filled: false,
+                        style: AuroraButtonStyle.outline,
                         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
                       ),
 
