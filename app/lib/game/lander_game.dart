@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/sprite.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:vibration/vibration.dart';
@@ -11,8 +12,10 @@ import '../services/settings_store.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
 
-// Day 8 feature flag: keep sprite/flame off until art is ready
-const bool useSpriteLander = false; // Day 8 will flip to true
+// Feature flags
+const bool useSpriteLander = false; // flip to true on Day 8 when PNGs are ready
+const bool showSpriteGhost = false; // keep off while useSpriteLander is false
+const bool showDemoVisuals = false; // keep off in gameplay
 
 // NOTE: Flame 1.33.0 doesn't support TapDetector mixin
 // Tap-to-retry will be handled in the Flutter UI layer (game_screen.dart)
@@ -42,9 +45,22 @@ class LanderGame extends FlameGame {
   bool aiLandedSafe = false;
   bool aiCrashed = false;
 
-  // === VISUALS ===
-  SpriteAnimationComponent? flameAnim;
-  
+  // --- Sprite visuals for player ---
+  SpriteComponent? _landerSprite;
+  SpriteAnimationComponent? _flameAnim;
+
+  // --- Ghost (PD) state ---
+  bool _ghostEnabled = showSpriteGhost && useSpriteLander;
+  Vector2 _gPos = Vector2.zero();
+  Vector2 _gVel = Vector2.zero();
+  double _gAngle = 0;
+  double _gAngVel = 0;
+  double _gFuel = 100;
+
+  SpriteComponent? _ghostSprite;
+  SpriteAnimationComponent? _ghostFlame;
+
+  PdAutopilot? _pd;
 
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
@@ -205,21 +221,6 @@ class LanderGame extends FlameGame {
     );
     add(hudText);
 
-    // --- flame animation (preload; don't add yet) ---
-    if (useSpriteLander) {
-      final flameImage = await images.load('assets/images/flame_sheet.png');
-      flameAnim = SpriteAnimationComponent.fromFrameData(
-        flameImage,
-        SpriteAnimationData.sequenced(
-          amount: 4,
-          stepTime: 0.06,
-          textureSize: Vector2(16, 16),
-        ),
-      )
-        ..size = Vector2(10, 20)
-        ..anchor = Anchor.topCenter;
-    }
-
     // Compute layout constants
     groundY = size.y - uiControlHeight - groundHeight;
     padY = groundY - landingPadHeight;
@@ -288,6 +289,78 @@ class LanderGame extends FlameGame {
     // Initialize hazard manager if hazards are enabled
     if (mission.hazardsEnabled) {
       hazardManager = HazardManager(gameRefSize: size, groundY: groundY);
+    }
+
+    // 1) PD autopilot (reads pad info + wind)
+    _pd = PdAutopilot(
+      getPadCenterX: () => landingPad.position.x + landingPad.size.x / 2,
+      getPadTopY: () => landingPad.position.y,
+      getWindX: () => currentWindX,
+    );
+
+    // 2) Player sprites (guarded)
+    if (useSpriteLander) {
+      final landerImage = await images.load('assets/images/lander.png');
+      _landerSprite = SpriteComponent(
+        sprite: Sprite(landerImage),
+        size: lander.size.clone(),
+        anchor: Anchor.topLeft, // we keep same anchor as rectangle
+        position: lander.position.clone(),
+      )..priority = lander.priority + 1;
+
+      // Flame anim: assume a horizontal sheet with 8 frames
+      final flameImage = await images.load('assets/images/flame_sheet.png');
+      final flameSheet = SpriteSheet(image: flameImage, srcSize: Vector2(16, 32));
+      _flameAnim = SpriteAnimationComponent(
+        animation: flameSheet.createAnimation(row: 0, stepTime: 0.05, from: 0, to: 8),
+        size: Vector2(16, 32),
+        anchor: Anchor.bottomCenter,
+        position: Vector2(lander.position.x + lander.size.x / 2, lander.position.y + lander.size.y),
+      )
+        ..opacity = 0.0
+        ..playing = false
+        ..priority = _landerSprite!.priority + 1;
+
+      add(_landerSprite!);
+      add(_flameAnim!);
+    }
+
+    // 3) Ghost sprites (guarded - only when sprites enabled AND ghost flag on)
+    if (useSpriteLander && showSpriteGhost) {
+      // start ghost above player start
+      _gPos = Vector2(size.x / 2 - 20, 40);
+      _gVel = Vector2.zero();
+      _gAngle = 0;
+      _gAngVel = 0;
+      _gFuel = 100;
+
+      if (useSpriteLander) {
+        final landerImage = await images.load('assets/images/lander.png');
+        _ghostSprite = SpriteComponent(
+          sprite: Sprite(landerImage),
+          size: lander.size.clone(),
+          anchor: Anchor.topLeft,
+          position: _gPos.clone(),
+        )
+          ..priority = lander.priority // same layer
+          ..opacity = 0.55
+          ..paint.color = const Color(0xFF00E0FF).withOpacity(0.65); // cyan tint
+
+        final flameImage = await images.load('assets/images/flame_sheet.png');
+        final flameSheet = SpriteSheet(image: flameImage, srcSize: Vector2(16, 32));
+        _ghostFlame = SpriteAnimationComponent(
+          animation: flameSheet.createAnimation(row: 0, stepTime: 0.05, from: 0, to: 8),
+          size: Vector2(16, 32),
+          anchor: Anchor.bottomCenter,
+          position: Vector2(_gPos.x + lander.size.x / 2, _gPos.y + lander.size.y),
+        )
+          ..opacity = 0.0
+          ..playing = false
+          ..priority = (_ghostSprite!.priority + 1);
+
+        add(_ghostSprite!);
+        add(_ghostFlame!);
+      }
     }
 
     // Seed stars with stable positions
@@ -425,9 +498,33 @@ class LanderGame extends FlameGame {
       velocity.x += thrustX * dt;
       velocity.y += thrustY * dt;
       fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
+      
+      // When thrusting:
+      // OLD: we had disabled tint; restore it for white-box mode
+      if (!useSpriteLander) {
+        if (lander is RectangleComponent) {
+          (lander as RectangleComponent).paint.color = Colors.orangeAccent;
+        }
+      }
+      
+      // Flame 1.33+ friendly control
+      final shouldFlamePlay = true;
+      _flameAnim?.playing = shouldFlamePlay;
+      _flameAnim?.opacity = shouldFlamePlay ? 1.0 : 0.0;
     } else {
       _engineFadeTimer += dt;
       if (_engineFadeTimer > 0.12) _stopEngineSound();
+      
+      if (!useSpriteLander) {
+        if (lander is RectangleComponent) {
+          (lander as RectangleComponent).paint.color = Colors.white;
+        }
+      }
+      
+      // Flame 1.33+ friendly control
+      final shouldFlamePlay = false;
+      _flameAnim?.playing = shouldFlamePlay;
+      _flameAnim?.opacity = shouldFlamePlay ? 1.0 : 0.0;
     }
 
     // Apply horizontal friction (dt-scaled for consistent feel across frame rates)
@@ -437,21 +534,6 @@ class LanderGame extends FlameGame {
 
     // Update position
     lander.position += velocity * dt;
-
-    // Keep flame attached just under the lander when thrusting
-    if (useSpriteLander && flameAnim != null) {
-      final wantFlame = thrustPressed && fuel > 0;
-      final hasFlame = flameAnim!.parent != null;
-
-      if (wantFlame && !hasFlame) {
-        // Position the flame at lander bottom-center before adding
-        flameAnim!
-          ..position = Vector2(lander.size.x / 2, lander.size.y);
-        lander.add(flameAnim!);
-      } else if (!wantFlame && hasFlame) {
-        flameAnim!.removeFromParent();
-      }
-    }
 
     // --- HAZARD COLLISION CHECK ---
     hazardManager?.step(dt);
@@ -724,6 +806,97 @@ class LanderGame extends FlameGame {
       }
     }
 
+    // --- sync player sprite visuals ---
+    if (useSpriteLander) {
+      if (_landerSprite != null) {
+        _landerSprite!
+          ..position = lander.position
+          ..angle = lander.angle;
+      }
+      if (_flameAnim != null) {
+        _flameAnim!
+          ..position = Vector2(
+            lander.position.x + lander.size.x / 2,
+            lander.position.y + lander.size.y,
+          )
+          ..angle = lander.angle;
+      }
+    }
+
+    // --- ghost autopilot (coach) ---
+    if (_ghostEnabled && !gameEnded) {
+      // drive the PD to get inputs
+      final inp = _pd!.step(pos: _gPos, vel: _gVel, angle: _gAngle);
+
+      // spin intent -> angular accel
+      final rotationForce = 2.0;
+      final maxRotationSpeed = 1.5;
+      _gAngVel += (inp.spin * rotationForce) * dt;
+      _gAngVel = _gAngVel.clamp(-maxRotationSpeed, maxRotationSpeed);
+
+      // apply rotation
+      _gAngle += _gAngVel * dt;
+
+      // gravity
+      final g = mission.gravity;
+      _gVel.y += g * dt;
+
+      // thrust if demanded and fuel available
+      final thrustForce = 300.0;
+      final fuelConsumption = 20.0;
+      if (inp.thrust && _gFuel > 0) {
+        final tx = -thrustForce * math.sin(_gAngle);
+        final ty = -thrustForce * math.cos(_gAngle);
+        _gVel.x += tx * dt;
+        _gVel.y += ty * dt;
+
+        _gFuel -= fuelConsumption * dt;
+        if (_gFuel < 0) _gFuel = 0;
+
+        // Flame 1.33+ friendly control
+        final shouldGhostFlamePlay = true;
+        _ghostFlame?.playing = shouldGhostFlamePlay;
+        _ghostFlame?.opacity = shouldGhostFlamePlay ? 0.6 : 0.0;
+      } else {
+        // Flame 1.33+ friendly control
+        final shouldGhostFlamePlay = false;
+        _ghostFlame?.playing = shouldGhostFlamePlay;
+        _ghostFlame?.opacity = shouldGhostFlamePlay ? 0.6 : 0.0;
+      }
+
+      // wind (same as player)
+      _gVel.x += currentWindX * dt;
+
+      // horizontal friction + angular damping
+      _gVel.x *= 0.95;
+      _gAngVel *= 0.95;
+
+      // integrate position
+      _gPos += _gVel * dt;
+
+      // clamp to ground (don't show crash overlay—just stop ghost softly)
+      final groundY = size.y - uiControlHeight - groundHeight;
+      if (_gPos.y + lander.size.y >= groundY) {
+        _gPos.y = groundY - lander.size.y;
+        _gVel = Vector2.zero();
+        _gAngVel = 0;
+      }
+
+      // sync ghost visuals (only when sprites enabled AND ghost flag on)
+      if (useSpriteLander && showSpriteGhost) {
+        if (_ghostSprite != null) {
+          _ghostSprite!
+            ..position = _gPos
+            ..angle = _gAngle;
+        }
+        if (_ghostFlame != null) {
+          _ghostFlame!
+            ..position = Vector2(_gPos.x + lander.size.x / 2, _gPos.y + lander.size.y)
+            ..angle = _gAngle;
+        }
+      }
+    }
+
     // Notify Flutter UI after all state changes in this tick
     if (onStateChanged != null) {
       onStateChanged!();
@@ -921,6 +1094,10 @@ class LanderGame extends FlameGame {
     // refuel from mission config
     fuel = mission.startingFuel;
 
+    // reset player flame (Flame 1.33+ friendly)
+    _flameAnim?.playing = false;
+    _flameAnim?.opacity = 0.0;
+
     // reset HUD display smoothing
     _displayAltitude = 0;
     _displayVSpeed = 0;
@@ -962,6 +1139,23 @@ class LanderGame extends FlameGame {
       // respawn AI near player spawn
       if (aiLander != null) {
         aiLander!.position = Vector2(size.x / 2 - 80, 90);
+      }
+    }
+
+    // reset ghost too
+    if (_ghostEnabled) {
+      _gPos = Vector2(size.x / 2 - 20, 40);
+      _gVel = Vector2.zero();
+      _gAngle = 0;
+      _gAngVel = 0;
+      _gFuel = mission.startingFuel;
+      // Flame 1.33+ friendly control
+      _ghostFlame?.playing = false;
+      _ghostFlame?.opacity = 0.0;
+      if (useSpriteLander && showSpriteGhost && _ghostSprite != null) {
+        _ghostSprite!
+          ..position = _gPos
+          ..angle = 0;
       }
     }
 

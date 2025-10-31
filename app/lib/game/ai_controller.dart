@@ -48,3 +48,55 @@ class LanderAIController {
     rotationAngle += angularVelocity * dt;
   }
 }
+
+class PdInputs {
+  bool thrust = false;
+  double spin = 0.0; // negative: left, positive: right (radians/sec^2-ish)
+}
+
+class PdAutopilot {
+  PdAutopilot({
+    required this.getPadCenterX,
+    required this.getPadTopY,
+    required this.getWindX,
+  });
+
+  final double Function() getPadCenterX;
+  final double Function() getPadTopY;
+  final double Function() getWindX;
+
+  // Tunables
+  final double targetVspd = -30; // aim a gentle descent near touchdown
+  final double kV = 0.015;       // vertical PD to set thrust
+  final double kX = 0.006;       // horizontal position correction -> rotation target
+  final double kA = 1.8;         // angle PD to achieve rotation target
+
+  PdInputs step({
+    required Vector2 pos,
+    required Vector2 vel,
+    required double angle, // radians
+  }) {
+    final inputs = PdInputs();
+
+    // --- Horizontal alignment: target the pad center
+    final dx = getPadCenterX() - (pos.x + 20); // lander 40px wide
+    final desiredAngle = (-dx * kX) - (getWindX() * 0.01);
+    // clamp desired tilt to ~ +/- 15 degrees
+    final maxTilt = 15 * math.pi / 180.0;
+    final clampedAngle = desiredAngle.clamp(-maxTilt, maxTilt);
+
+    // spin direction to reach desired angle
+    final angleErr = clampedAngle - angle;
+    inputs.spin = (angleErr * kA).clamp(-1.0, 1.0); // use as "spin intent"
+
+    // --- Vertical: try to keep a slight negative VSPD above pad, then brake
+    final vErr = targetVspd - vel.y;
+    // more thrust when above pad; hard brake close to pad
+    final isNearPad = (pos.y + 40) > (getPadTopY() - 120);
+    final thrustDemand = (vErr * (isNearPad ? kV * 1.8 : kV));
+
+    inputs.thrust = thrustDemand > 0.12; // simple threshold to fire main engine
+
+    return inputs;
+  }
+}

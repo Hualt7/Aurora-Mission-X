@@ -78,17 +78,6 @@ class TrainingSelectScreen extends StatelessWidget {
 
               // ========== TITLE / SUBTITLE ==========
               const AuroraTitle(text: 'Training Program', fontSize: 28),
-              Gap.xs,
-              const Text(
-                'Complete each stage to unlock AI Challenge Mode',
-                style: TextStyle(
-                  fontFamily: 'Orbitron',
-                  fontSize: 12,
-                  color: Colors.white70,
-                  letterSpacing: 1,
-                ),
-                textAlign: TextAlign.center,
-              ),
               Gap.lg,
 
               // ========== LIST OF MISSIONS ==========
