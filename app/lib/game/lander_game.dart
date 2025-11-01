@@ -9,6 +9,12 @@ import '../models/mission_config.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
 import 'thruster.dart';
+import 'demo_runner.dart';
+import '../data/demos.dart';
+
+// Flags
+bool kDemoMuteHazards = true;      // hide hazards during demo
+bool kDemoMuteWind    = true;      // no wind during demo
 
 // NOTE: Flame 1.33.0 doesn't support TapDetector mixin
 // Tap-to-retry will be handled in the Flutter UI layer (game_screen.dart)
@@ -54,6 +60,10 @@ class LanderGame extends FlameGame {
   bool aiLandedSafe = false;
   bool aiCrashed = false;
   
+  // demo
+  bool isDemoPlaying = false;
+  DemoRunner? _demo;
+  
   final double landingPadWidth = 80;
   final double landingPadHeight = 20;
   final double safeLandingSpeed = 140; // was 50, too strict for gravity=200
@@ -69,9 +79,12 @@ class LanderGame extends FlameGame {
   Vector2 velocity = Vector2(0, 0);
   double rotationAngle = 0; // radians
   double angularVelocity = 0;
-  final double thrustForce = 300;
-  final double rotationForce = 2.0;
+  
+  // physics tune (smoother controls)
+  double thrustForce = 300;
+  double rotationForce = 2.0;
   final double maxRotationSpeed = 1.5;
+  double _thrustCurrent = 0.0; // smooth thrust value
 
   // game state
   double fuel = 100.0;
@@ -117,6 +130,7 @@ class LanderGame extends FlameGame {
   bool leftPressed = false;
   bool rightPressed = false;
   bool thrustPressed = false;
+  bool inputEnabled = true; // disabled during demo
 
   // loading state
   bool isLoaded = false;
@@ -348,18 +362,41 @@ class LanderGame extends FlameGame {
     // Don't update before loaded
     if (!isLoaded) return;
 
+    // Demo mode: skip normal physics, let DemoRunner control lander
+    if (isDemoPlaying) {
+      // Still update HUD and consume fuel when thrusting
+      _updateHUD();
+      
+      // Consume fuel when thruster is active in demo
+      if (_playerThruster != null && _playerThruster!.isActive && fuel > 0) {
+        fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
+        
+        // Turn off thruster if fuel reaches 0
+        if (fuel <= 0) {
+          _playerThruster!.setActive(false);
+        }
+      }
+      
+      // Update hazards in demo mode
+      hazardManager?.step(dt);
+      
+      return;
+    }
+
     // Don't update if game ended
     if (gameEnded) return;
 
     // Track elapsed time
     elapsedTime += dt;
 
-    // Apply rotation input
-    if (leftPressed) angularVelocity -= rotationForce * dt;
-    if (rightPressed) angularVelocity += rotationForce * dt;
-    angularVelocity = angularVelocity.clamp(-maxRotationSpeed, maxRotationSpeed);
-    rotationAngle += angularVelocity * dt;
-    lander.angle = rotationAngle;
+    // Apply rotation input (with smoothing)
+    if (inputEnabled) {
+      final targetRotVel = (leftPressed ? -1.0 : 0.0) + (rightPressed ? 1.0 : 0.0);
+      angularVelocity = ui.lerpDouble(angularVelocity, targetRotVel * rotationForce, 0.12)!;
+      angularVelocity = angularVelocity.clamp(-maxRotationSpeed, maxRotationSpeed);
+      rotationAngle += angularVelocity * dt;
+      lander.angle = rotationAngle;
+    }
 
     // Apply gravity from mission config
     velocity.y += mission.gravity * dt;
@@ -390,14 +427,22 @@ class LanderGame extends FlameGame {
       velocity.x += currentWindX * dt;
     }
 
-    // Apply thrust
+    // Apply thrust (with smoothing)
+    if (inputEnabled) {
+      final desiredThrust = thrustPressed && fuel > 0 ? thrustForce : 0.0;
+      _thrustCurrent = ui.lerpDouble(_thrustCurrent, desiredThrust, 0.18)!;
+      
+      if (_thrustCurrent > 1.0) {
+        final thrustX = -_thrustCurrent * math.sin(rotationAngle);
+        final thrustY = -_thrustCurrent * math.cos(rotationAngle);
+        velocity.x += thrustX * dt;
+        velocity.y += thrustY * dt;
+        fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
+      }
+    }
+    
     final playerThrustOn = thrustPressed && fuel > 0;
     if (playerThrustOn) {
-      final thrustX = -thrustForce * math.sin(rotationAngle);
-      final thrustY = -thrustForce * math.cos(rotationAngle);
-      velocity.x += thrustX * dt;
-      velocity.y += thrustY * dt;
-      fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
 
       // visual color when thrusting (only for rectangle fallback, not sprites)
       if (lander is RectangleComponent) {
@@ -688,22 +733,62 @@ class LanderGame extends FlameGame {
     // Draw hazards after everything else
     hazardManager?.renderAll(canvas);
 
-    // Draw wind streaks for wind missions
-    if (mission.windX != 0) {
-      final streakPaint = Paint()
-        ..color = const Color(0xFF00E0FF).withOpacity(0.08)
+    // Draw enhanced wind streaks for wind missions
+    if (mission.windX != 0 || (isDemoPlaying && currentWindX != 0)) {
+      final windStrength = currentWindX.abs();
+      final windDir = currentWindX > 0 ? 1.0 : -1.0;
+      final t = elapsedTime;
+      
+      // Multiple layers of wind particles for depth - centered on screen
+      // Layer 1: Subtle background streaks
+      final bgStreakPaint = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(0.06)
+        ..strokeWidth = 1.5
+        ..style = PaintingStyle.stroke;
+      
+      for (int i = 0; i < 10; i++) {
+        final yBase = (i * 50.0 + (t * 25.0)) % groundY;
+        final xStart = (i * size.x / 10.0 + (t * windStrength * 0.4 * windDir)) % size.x;
+        canvas.drawLine(
+          Offset(xStart, yBase),
+          Offset(xStart + (30.0 * windDir), yBase + 4),
+          bgStreakPaint,
+        );
+      }
+      
+      // Layer 2: Medium intensity flowing lines - full screen coverage
+      final midStreakPaint = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(0.14)
         ..strokeWidth = 2.0
         ..style = PaintingStyle.stroke;
-
-      // draw like 5 translucent diagonal streaks that scroll over time
-      final t = elapsedTime;
-
-      for (int i = 0; i < 5; i++) {
-        final yBase = (i * 40.0 + (t * 30.0)) % (groundY - 40.0);
+      
+      for (int i = 0; i < 7; i++) {
+        final yBase = (i * 70.0 + (t * 60.0)) % groundY;
+        final xStart = (i * size.x / 7.0 + (t * windStrength * 0.7 * windDir)) % size.x;
         canvas.drawLine(
-          Offset(0, yBase),
-          Offset(size.x * 0.6, yBase - 10),
-          streakPaint,
+          Offset(xStart, yBase),
+          Offset(xStart + (50.0 * windDir), yBase - 6),
+          midStreakPaint,
+        );
+      }
+      
+      // Layer 3: Strong foreground streaks
+      final fgStreakPaint = Paint()
+        ..color = const Color(0xFF00E0FF).withOpacity(0.22)
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+      
+      for (int i = 0; i < 5; i++) {
+        final yBase = (i * 100.0 + (t * 90.0)) % groundY;
+        final xStart = (i * size.x / 5.0 + (t * windStrength * 1.2 * windDir)) % size.x;
+        
+        // Draw dash-like streaks
+        final dashLength = 60.0;
+        canvas.drawLine(
+          Offset(xStart, yBase),
+          Offset(xStart + (dashLength * windDir), yBase - 10),
+          fgStreakPaint,
         );
       }
     }
@@ -852,9 +937,100 @@ class LanderGame extends FlameGame {
     _finalImpactSpeed = 0.0;
     _finalFuelAtEnd = 0.0;
     lastImpactSpeed = 0.0;
+    
+    // reset demo state
+    stopDemo();
+    _thrustCurrent = 0.0;
+    inputEnabled = true;
 
     // tell Flutter UI
     onMissionReset?.call();
+  }
+  
+  void startDemo(int stage) {
+    isDemoPlaying = true;
+
+    // Stage-specific demo settings
+    if (stage == 5) {
+      // Stage 5: Show hazards but increase spawn rate
+      if (hazardManager != null) {
+        hazardManager!.enabled = true;
+        hazardManager!.demoMode = true; // Will increase spawn rate
+        hazardManager!.reset(); // Clear existing hazards and restart spawning
+      }
+    } else {
+      // Other stages: hide hazards during demo
+      if (kDemoMuteHazards && hazardManager != null) {
+        hazardManager!.enabled = false;
+      }
+    }
+    
+    // Stage 6: Keep wind enabled to show animation
+    if (stage == 6) {
+      // Keep wind active for visual effect
+      currentWindX = mission.windX;
+      _windTargetX = mission.windX;
+    } else if (kDemoMuteWind) {
+      currentWindX = 0.0;
+      _windTargetX = 0.0;
+    }
+
+    // disable player input while demo plays
+    inputEnabled = false;
+    
+    // Reset lander to starting position
+    lander.position = Vector2(size.x / 2 - 20, 100);
+    lander.angle = 0;
+    velocity = Vector2.zero();
+    angularVelocity = 0;
+    
+    // Set fuel based on stage - all demos start at 100% except stage 4
+    if (stage == 4) {
+      fuel = 35.0; // Low fuel stage (starts at 35%)
+    } else {
+      fuel = 100.0; // All other stages start at full fuel
+    }
+
+    // Spawn the runner with position adjustment for screen center
+    _demo?.removeFromParent();
+    _demo = DemoRunner(
+      stage: stage,
+      setPosition: (p) {
+        // Adjust x position to be centered on pad (game size aware)
+        final adjustedX = size.x / 2 - lander.size.x / 2;
+        lander.position = Vector2(adjustedX, p.y);
+      },
+      setAngle: (a) => lander.angle = a,
+      setFlameVisible: (show) => _playerThruster?.setActive(show),
+      onFinished: () {
+        stopDemo();
+      },
+    );
+    
+    // Set fuel check callback and priority
+    _demo!.checkFuelAvailable = () => fuel > 0;
+    _demo!.priority = 100000; // update late
+    
+    add(_demo!);
+  }
+
+  void stopDemo() {
+    isDemoPlaying = false;
+    inputEnabled = true;
+    _playerThruster?.setActive(false);
+    
+    // restore hazards/wind
+    if (hazardManager != null) {
+      hazardManager!.enabled = mission.hazardsEnabled;
+      hazardManager!.demoMode = false; // Reset demo mode
+    }
+    if (kDemoMuteWind) {
+      currentWindX = mission.windX;
+      _windTargetX = mission.windX;
+    }
+    
+    _demo?.removeFromParent();
+    _demo = null;
   }
   
   void _showSummary() {

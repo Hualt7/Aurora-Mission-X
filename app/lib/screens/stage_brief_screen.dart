@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flame/game.dart';
 import '../models/mission_config.dart';
 import '../utils/nav.dart';
 import 'game_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
+import '../game/lander_game.dart';
 
 class StageBriefScreen extends StatelessWidget {
   final MissionConfig mission;
@@ -212,32 +214,14 @@ class StageBriefScreen extends StatelessWidget {
 
                           Gap.md,
 
-                          // Demo placeholder
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: const Color(0x1100E0FF),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFF00E0FF).withOpacity(0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Column(
-                              children: const [
-                                SizedBox(height: 8),
-                                Center(
-                                  child: Text(
-                                    'Demo playback coming soon',
-                                    style: TextStyle(
-                                      fontFamily: 'Orbitron',
-                                      fontSize: 12,
-                                      color: Colors.white38,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          // Watch Demo button
+                          SizedBox(
+                            width: double.infinity,
+                            child: AuroraButton(
+                              label: 'WATCH DEMO (8s)',
+                              onTap: () => _showDemoModal(context, mission.stage),
+                              style: AuroraButtonStyle.outline,
+                              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                             ),
                           ),
                         ],
@@ -269,6 +253,93 @@ class StageBriefScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _showDemoModal(BuildContext context, int stageId) {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black87,
+      builder: (modalContext) {
+        // Create game instance
+        final demoGame = LanderGame(
+          mission: mission,
+        );
+        
+        // Start demo after game loads
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (demoGame.isLoaded) {
+            demoGame.startDemo(stageId);
+          }
+        });
+        
+        // Full screen game view
+        return Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            children: [
+              // Game fills entire screen
+              GameWidget(
+                loadingBuilder: (_) => const Center(
+                  child: CircularProgressIndicator(color: Color(0xFF00E0FF)),
+                ),
+                game: demoGame,
+              ),
+              // Close button at top-right
+              Positioned(
+                top: 40,
+                right: 16,
+                child: GestureDetector(
+                  onTap: () => Navigator.of(modalContext).pop(),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF00E0FF).withOpacity(0.5),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      color: Color(0xFF00E0FF),
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ),
+              // Demo label directly under HUD
+              Positioned(
+                left: 16,
+                top: 120, // Right below HUD area (HUD is at top ~16-100px)
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: const Color(0xFF00E0FF).withOpacity(0.5),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Text(
+                    'DEMO REPLAY',
+                    style: TextStyle(
+                      fontFamily: 'Orbitron',
+                      color: Color(0xFF00E0FF),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

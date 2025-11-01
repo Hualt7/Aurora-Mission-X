@@ -25,6 +25,9 @@ class Thruster extends PositionComponent {
 
   /// Call to toggle the thruster on/off.
   void setActive(bool v) => active = v;
+  
+  /// Check if thruster is currently active
+  bool get isActive => active;
 
   @override
   void update(double dt) {

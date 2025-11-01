@@ -105,12 +105,23 @@ class HazardManager extends Component {
 
   final List<Hazard> _hazards = [];
   double _spawnTimer = 0.0;
-  final double _spawnInterval = 1.5; // seconds between spawns
+  double _spawnInterval = 1.5; // seconds between spawns
   final math.Random _rand = math.Random();
+  
+  /// Enable/disable hazard spawning and collision (e.g., for demo mode)
+  bool enabled = true;
+  
+  /// Demo mode increases spawn rate for visual impact
+  bool _demoMode = false;
+  bool get demoMode => _demoMode;
+  set demoMode(bool value) {
+    _demoMode = value;
+    _spawnInterval = value ? 0.6 : 1.5; // Much faster spawning in demo
+  }
 
   /// Called manually from LanderGame.update(dt)
   void step(double dt) {
-    if (!shouldRenderHazards) return;
+    if (!shouldRenderHazards || !enabled) return;
 
     // Move spawn timer forward
     _spawnTimer += dt;
@@ -167,6 +178,7 @@ class HazardManager extends Component {
 
   /// Render all active hazards
   void renderAll(Canvas canvas) {
+    if (!enabled) return;
     for (final h in _hazards) {
       canvas.save();
       canvas.translate(h.position.x, h.position.y);
