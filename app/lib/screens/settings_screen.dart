@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:vibration/vibration.dart';
 import '../services/settings_store.dart';
 import '../services/settings_service.dart';
+import '../services/progression_store.dart';
+import '../widgets/starfield_background.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -41,15 +43,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
+      body: Stack(
+        children: [
+          // Animated starfield background
+          const Positioned.fill(
+            child: StarfieldBackground(
+              starCount: 120,
+              twinkle: true,
+            ),
           ),
-        ),
-        child: SafeArea(
+          
+          // Subtle cyan tint overlay
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.0, -0.8),
+                  radius: 1.0,
+                  colors: [
+                    const Color(0x1100E0FF).withOpacity(0.05),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+          // Main content
+          SafeArea(
           child: Column(
             children: [
               // BACK button row at the top
@@ -450,7 +471,154 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                       const SizedBox(height: 16),
 
-                      // Section C: About Device
+                      // Section C: Progress & Data
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1100E0FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFF00E0FF).withOpacity(0.5),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF00E0FF).withOpacity(0.3),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Progress & Data',
+                              style: TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF00E0FF),
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            // Reset Progress button
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  showDialog(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      backgroundColor: const Color(0xFF1A1F2E),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        side: BorderSide(
+                                          color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      title: const Text(
+                                        'Reset All Progress?',
+                                        style: TextStyle(
+                                          fontFamily: 'Orbitron',
+                                          color: Color(0xFF00E0FF),
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 1,
+                                        ),
+                                      ),
+                                      content: const Text(
+                                        'This will erase all your medals, scores, and attempts. This action cannot be undone.',
+                                        style: TextStyle(
+                                          fontFamily: 'Orbitron',
+                                          color: Colors.white70,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(context),
+                                          child: const Text(
+                                            'CANCEL',
+                                            style: TextStyle(
+                                              fontFamily: 'Orbitron',
+                                              color: Colors.white60,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () async {
+                                            await ProgressionStore.resetAll();
+                                            if (context.mounted) {
+                                              Navigator.pop(context);
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'All progress has been reset.',
+                                                    style: TextStyle(fontFamily: 'Orbitron'),
+                                                  ),
+                                                  duration: Duration(seconds: 2),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          child: const Text(
+                                            'RESET',
+                                            style: TextStyle(
+                                              fontFamily: 'Orbitron',
+                                              color: Colors.red,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red.withOpacity(0.2),
+                                  foregroundColor: Colors.red,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: Colors.red.withOpacity(0.5),
+                                      width: 1,
+                                    ),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Reset All Progress',
+                                  style: TextStyle(
+                                    fontFamily: 'Orbitron',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Warning: This will erase all medals and stats',
+                              style: TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 11,
+                                color: Colors.red.withOpacity(0.7),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Section D: About Device
                       Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(16),
@@ -525,6 +693,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
+        ],
       ),
     );
   }

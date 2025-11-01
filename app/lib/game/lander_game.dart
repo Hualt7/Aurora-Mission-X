@@ -6,6 +6,9 @@ import 'package:flame_audio/flame_audio.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../models/mission_config.dart';
+import '../models/medal.dart';
+import '../models/mission_stats.dart';
+import '../services/progression_store.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
 import 'thruster.dart';
@@ -115,10 +118,20 @@ class LanderGame extends FlameGame {
   double impactSpeed = 0;
   double lastImpactSpeed = 0.0;
   
+  // Progression tracking
+  MissionPerformance? lastMissionPerformance;
+  Medal? lastEarnedMedal;
+  
   // store last result info for overlay
   String lastImpactSpeedText = "";
   String lastFuelRemainingText = "";
   String lastAdviceText = "";
+  
+  // Starfield for game background
+  final List<_GameStar> _stars = [];
+  bool _starsInitialized = false;
+  _ShootingStar? _shootingStar;
+  double _nextShootingStarTime = 5.0; // First shooting star at 5s
   
   // Private fields for final result data
   String _finalSubtitle = '';
@@ -704,6 +717,14 @@ class LanderGame extends FlameGame {
     final bgPaint = Paint()..color = const Color(0xFF000010);
     canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
 
+    // Initialize stars if not done yet
+    if (!_starsInitialized) {
+      _initializeStars();
+    }
+
+    // Draw animated starfield
+    _renderStarfield(canvas);
+
     // subtle glow at top
     final glowPaint = Paint()
       ..shader = RadialGradient(
@@ -911,6 +932,10 @@ class LanderGame extends FlameGame {
     aiFinished = false;
     aiLandedSafe = false;
     aiCrashed = false;
+    
+    // Reset progression tracking
+    lastMissionPerformance = null;
+    lastEarnedMedal = null;
     if (aiChallengeMode) {
       if (aiController != null) {
         aiController!.hasCrashed = false;
@@ -1068,6 +1093,41 @@ class LanderGame extends FlameGame {
 
     // Turn off thrusters
     _playerThruster?.setActive(false);
+
+    // Record progression (only in non-AI mode and non-demo mode)
+    if (!aiChallengeMode && !isDemoPlaying) {
+      final performance = MissionPerformance(
+        landingSpeed: lastImpactSpeed,
+        fuelRemaining: fuel,
+        timeSeconds: elapsedTime,
+        crashed: playerCrashed,
+      );
+
+      // Store the performance for later display
+      lastMissionPerformance = performance;
+      
+      // Calculate and store the medal
+      lastEarnedMedal = performance.getMedal(
+        maxSpeed: mission.maxLandingSpeed,
+        maxTime: mission.maxTimeSeconds,
+      );
+      
+      // Debug logging
+      print('🎮 PROGRESSION: Stage ${mission.stage} - ${playerCrashed ? "CRASHED" : "LANDED"}');
+      print('   Landing Speed: ${lastImpactSpeed.toStringAsFixed(1)} (max: ${mission.maxLandingSpeed})');
+      print('   Fuel: ${fuel.toStringAsFixed(1)}% (of 100)');
+      print('   Time: ${elapsedTime.toStringAsFixed(1)}s (max: ${mission.maxTimeSeconds})');
+      print('   Score: ${performance.calculateScore(maxSpeed: mission.maxLandingSpeed, maxTime: mission.maxTimeSeconds).toStringAsFixed(1)}');
+      print('   Medal: ${lastEarnedMedal?.displayName ?? "NONE"} ${lastEarnedMedal?.emoji ?? ""}');
+      
+      // Record to progression store (async, fire and forget)
+      ProgressionStore.recordMissionAttempt(
+        stage: mission.stage,
+        performance: performance,
+        maxSpeed: mission.maxLandingSpeed,
+        maxTime: mission.maxTimeSeconds,
+      );
+    }
     _aiThruster?.setActive(false);
 
     // Store result fields for the overlay getters
@@ -1153,9 +1213,220 @@ class LanderGame extends FlameGame {
 
   String get resultAdvice => lastAdviceText;
 
+  // ==================== STARFIELD BACKGROUND ====================
+  
+  void _initializeStars() {
+    final random = math.Random(42); // Fixed seed for consistent starfield
+    _stars.clear();
+    
+    // Create 200 stars with random positions and properties
+    for (int i = 0; i < 200; i++) {
+      _stars.add(_GameStar(
+        x: random.nextDouble() * size.x,
+        y: random.nextDouble() * size.y,
+        brightness: 0.3 + random.nextDouble() * 0.7, // 0.3 to 1.0
+        size: 0.5 + random.nextDouble() * 1.5, // 0.5 to 2.0
+        twinkleSpeed: 0.5 + random.nextDouble() * 2.0, // 0.5 to 2.5
+        twinklePhase: random.nextDouble() * math.pi * 2,
+      ));
+    }
+    
+    _starsInitialized = true;
+  }
+  
+  void _renderStarfield(Canvas canvas) {
+    // Draw distant nebula clouds first (background)
+    _renderNebulaClouds(canvas);
+    
+    // Update and render shooting star
+    _updateShootingStar();
+    if (_shootingStar != null && _shootingStar!.isActive) {
+      _renderShootingStar(canvas, _shootingStar!);
+    }
+    
+    // Then draw stars on top
+    final starPaint = Paint()..style = PaintingStyle.fill;
+    
+    for (final star in _stars) {
+      // Calculate twinkling brightness
+      final twinkle = (math.sin(elapsedTime * star.twinkleSpeed + star.twinklePhase) + 1.0) / 2.0;
+      final alpha = (star.brightness * twinkle * 255).toInt().clamp(0, 255);
+      
+      starPaint.color = Color.fromARGB(alpha, 255, 255, 255);
+      
+      // Draw star as a small circle
+      canvas.drawCircle(
+        Offset(star.x, star.y),
+        star.size,
+        starPaint,
+      );
+    }
+  }
+  
+  void _updateShootingStar() {
+    // Spawn new shooting star occasionally
+    if (elapsedTime >= _nextShootingStarTime && (_shootingStar == null || !_shootingStar!.isActive)) {
+      final random = math.Random();
+      _shootingStar = _ShootingStar(
+        startX: size.x * (0.3 + random.nextDouble() * 0.4),
+        startY: size.y * (0.1 + random.nextDouble() * 0.3),
+        angle: math.pi / 4 + random.nextDouble() * math.pi / 6, // Downward diagonal
+        speed: 150.0 + random.nextDouble() * 100.0,
+        length: 30.0 + random.nextDouble() * 20.0,
+        birthTime: elapsedTime,
+      );
+      // Next shooting star in 8-15 seconds
+      _nextShootingStarTime = elapsedTime + 8.0 + random.nextDouble() * 7.0;
+    }
+  }
+  
+  void _renderShootingStar(Canvas canvas, _ShootingStar star) {
+    final age = elapsedTime - star.birthTime;
+    if (age > star.lifetime) {
+      star.isActive = false;
+      return;
+    }
+    
+    // Current position based on velocity
+    final currentX = star.startX + math.cos(star.angle) * star.speed * age;
+    final currentY = star.startY + math.sin(star.angle) * star.speed * age;
+    
+    // Fade in and out
+    final fadeIn = (age / 0.2).clamp(0.0, 1.0);
+    final fadeOut = ((star.lifetime - age) / 0.3).clamp(0.0, 1.0);
+    final alpha = (fadeIn * fadeOut * 200).toInt().clamp(0, 255);
+    
+    // Draw streak with gradient
+    final paint = Paint()
+      ..shader = ui.Gradient.linear(
+        Offset(currentX, currentY),
+        Offset(
+          currentX - math.cos(star.angle) * star.length,
+          currentY - math.sin(star.angle) * star.length,
+        ),
+        [
+          Color.fromARGB(alpha, 255, 255, 255),
+          Color.fromARGB(0, 255, 255, 255),
+        ],
+      )
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    
+    canvas.drawLine(
+      Offset(currentX, currentY),
+      Offset(
+        currentX - math.cos(star.angle) * star.length,
+        currentY - math.sin(star.angle) * star.length,
+      ),
+      paint,
+    );
+  }
+  
+  void _renderNebulaClouds(Canvas canvas) {
+    // Distant purple nebula (top-right)
+    final nebulaPaint1 = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF663399).withOpacity(0.15),
+          const Color(0xFF443366).withOpacity(0.08),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.5, 1.0],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.x * 0.75, size.y * 0.15),
+        radius: size.x * 0.4,
+      ));
+    
+    canvas.drawCircle(
+      Offset(size.x * 0.75, size.y * 0.15),
+      size.x * 0.4,
+      nebulaPaint1,
+    );
+    
+    // Distant cyan nebula (left side)
+    final nebulaPaint2 = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF00E0FF).withOpacity(0.10),
+          const Color(0xFF0088CC).withOpacity(0.05),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.6, 1.0],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.x * 0.15, size.y * 0.4),
+        radius: size.x * 0.35,
+      ));
+    
+    canvas.drawCircle(
+      Offset(size.x * 0.15, size.y * 0.4),
+      size.x * 0.35,
+      nebulaPaint2,
+    );
+    
+    // Add a distant planet silhouette (very subtle)
+    final planetPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF4A4A5A).withOpacity(0.4),
+          const Color(0xFF2A2A3A).withOpacity(0.2),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.7, 1.0],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.x * 0.85, size.y * 0.6),
+        radius: size.x * 0.12,
+      ));
+    
+    canvas.drawCircle(
+      Offset(size.x * 0.85, size.y * 0.6),
+      size.x * 0.12,
+      planetPaint,
+    );
+  }
+
   // NOTE: onTapDown method is not available in Flame 1.33.0
   // Tap-to-retry is handled in the Flutter UI layer (game_screen.dart)
   // by wrapping GameWidget with GestureDetector and calling game.resetMission()
+}
+
+// ==================== STAR DATA CLASS ====================
+
+class _GameStar {
+  double x;
+  double y;
+  final double brightness; // Base brightness 0-1
+  final double size; // Radius in pixels
+  final double twinkleSpeed; // How fast it twinkles
+  final double twinklePhase; // Offset for variety
+  
+  _GameStar({
+    required this.x,
+    required this.y,
+    required this.brightness,
+    required this.size,
+    required this.twinkleSpeed,
+    required this.twinklePhase,
+  });
+}
+
+class _ShootingStar {
+  final double startX;
+  final double startY;
+  final double angle;
+  final double speed;
+  final double length;
+  final double birthTime;
+  final double lifetime = 1.5; // How long shooting star lasts
+  bool isActive = true;
+  
+  _ShootingStar({
+    required this.startX,
+    required this.startY,
+    required this.angle,
+    required this.speed,
+    required this.length,
+    required this.birthTime,
+  });
 }
 
 extension LanderGameCoach on LanderGame {

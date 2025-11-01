@@ -1,0 +1,342 @@
+// lib/services/progression_store.dart
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/medal.dart';
+import '../models/mission_stats.dart';
+
+/// Service for managing mission progression and medals using SharedPreferences
+class ProgressionStore {
+  static const _kMissionStats = 'mission_stats_v1';
+  static const _kAIBattleStats = 'ai_battle_stats_v1';
+
+  // In-memory cache
+  static final Map<int, MissionStats> _missionCache = {};
+  static final Map<int, AIBattleStats> _aiBattleCache = {};
+  static bool _isLoaded = false;
+
+  /// Load all progression data from SharedPreferences
+  static Future<void> load() async {
+    if (_isLoaded) return;
+
+    final prefs = await SharedPreferences.getInstance();
+
+    // Load mission stats
+    final missionJson = prefs.getString(_kMissionStats);
+    if (missionJson != null) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(missionJson);
+        _missionCache.clear();
+        data.forEach((key, value) {
+          final stage = int.parse(key);
+          _missionCache[stage] = MissionStats.fromJson(value);
+        });
+      } catch (e) {
+        print('Error loading mission stats: $e');
+      }
+    }
+
+    // Load AI battle stats
+    final aiJson = prefs.getString(_kAIBattleStats);
+    if (aiJson != null) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(aiJson);
+        _aiBattleCache.clear();
+        data.forEach((key, value) {
+          final battleId = int.parse(key);
+          _aiBattleCache[battleId] = AIBattleStats.fromJson(value);
+        });
+      } catch (e) {
+        print('Error loading AI battle stats: $e');
+      }
+    }
+
+    _isLoaded = true;
+  }
+
+  /// Save all progression data to SharedPreferences
+  static Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Save mission stats
+    final missionData = <String, dynamic>{};
+    _missionCache.forEach((stage, stats) {
+      missionData[stage.toString()] = stats.toJson();
+    });
+    await prefs.setString(_kMissionStats, jsonEncode(missionData));
+
+    // Save AI battle stats
+    final aiData = <String, dynamic>{};
+    _aiBattleCache.forEach((battleId, stats) {
+      aiData[battleId.toString()] = stats.toJson();
+    });
+    await prefs.setString(_kAIBattleStats, jsonEncode(aiData));
+  }
+
+  // ========== MISSION PROGRESSION ==========
+
+  /// Get stats for a specific mission stage
+  static MissionStats getMissionStats(int stage) {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _missionCache[stage] ?? MissionStats(stage: stage);
+  }
+
+  /// Get all mission stats
+  static Map<int, MissionStats> getAllMissionStats() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return Map.unmodifiable(_missionCache);
+  }
+
+  /// Check if a stage is unlocked
+  static bool isStageUnlocked(int stage) {
+    if (!_isLoaded) return false;
+    if (stage == 1) return true; // First stage always unlocked
+
+    final previousStats = getMissionStats(stage - 1);
+    return previousStats.isCompleted;
+  }
+
+  /// Record a mission attempt and update stats if performance improved
+  static Future<void> recordMissionAttempt({
+    required int stage,
+    required MissionPerformance performance,
+    required double maxSpeed,
+    required double maxTime,
+  }) async {
+    if (!_isLoaded) await load();
+
+    final currentStats = getMissionStats(stage);
+    final newMedal = performance.getMedal(maxSpeed: maxSpeed, maxTime: maxTime);
+    
+    // Increment attempts
+    final newAttempts = currentStats.attempts + 1;
+
+    // Update best medal if improved
+    final bestMedal = newMedal.index > currentStats.bestMedal.index
+        ? newMedal
+        : currentStats.bestMedal;
+
+    // Update best scores if improved
+    final bestSpeed = _updateBest(
+      currentStats.bestLandingSpeed,
+      performance.landingSpeed,
+      lowerIsBetter: true,
+      onlyIfSuccess: !performance.crashed,
+    );
+
+    final bestFuel = _updateBest(
+      currentStats.bestFuelRemaining,
+      performance.fuelRemaining,
+      lowerIsBetter: false,
+      onlyIfSuccess: !performance.crashed,
+    );
+
+    final bestTime = _updateBest(
+      currentStats.bestTimeSeconds,
+      performance.timeSeconds,
+      lowerIsBetter: true,
+      onlyIfSuccess: !performance.crashed,
+    );
+
+    // Create updated stats
+    final updatedStats = currentStats.copyWith(
+      bestMedal: bestMedal,
+      attempts: newAttempts,
+      bestLandingSpeed: bestSpeed,
+      bestFuelRemaining: bestFuel,
+      bestTimeSeconds: bestTime,
+    );
+
+    _missionCache[stage] = updatedStats;
+    await _save();
+    
+    // Debug logging
+    print('💾 SAVED Stage $stage: Medal=${bestMedal.displayName}, Attempts=${newAttempts}');
+  }
+
+  /// Helper to update best score
+  static double? _updateBest(
+    double? current,
+    double newValue, {
+    required bool lowerIsBetter,
+    required bool onlyIfSuccess,
+  }) {
+    if (onlyIfSuccess == false) return current; // Don't update on crash
+    if (current == null) return newValue;
+
+    if (lowerIsBetter) {
+      return newValue < current ? newValue : current;
+    } else {
+      return newValue > current ? newValue : current;
+    }
+  }
+
+  /// Get total completion percentage across all stages
+  static double getOverallCompletion(int totalStages) {
+    if (!_isLoaded) return 0.0;
+    
+    int completedCount = 0;
+    for (int i = 1; i <= totalStages; i++) {
+      final stats = getMissionStats(i);
+      if (stats.isCompleted) completedCount++;
+    }
+    
+    return (completedCount / totalStages * 100);
+  }
+
+  /// Get total number of attempts across all missions
+  static int getTotalAttempts() {
+    if (!_isLoaded) return 0;
+    return _missionCache.values.fold(0, (sum, stats) => sum + stats.attempts);
+  }
+
+  // ========== AI BATTLE PROGRESSION ==========
+
+  /// Get AI battle stats
+  static AIBattleStats getAIBattleStats(int battleId) {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _aiBattleCache[battleId] ?? AIBattleStats(battleId: battleId);
+  }
+
+  /// Get all AI battle stats
+  static Map<int, AIBattleStats> getAllAIBattleStats() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return Map.unmodifiable(_aiBattleCache);
+  }
+
+  /// Record an AI battle result
+  static Future<void> recordAIBattle({
+    required int battleId,
+    required bool playerWon,
+    required double playerScore,
+    required double aiScore,
+    required int roundNumber,
+  }) async {
+    if (!_isLoaded) await load();
+
+    final currentStats = getAIBattleStats(battleId);
+    
+    final newBattles = currentStats.totalBattles + 1;
+    final newWins = playerWon ? currentStats.playerWins + 1 : currentStats.playerWins;
+    final newLosses = !playerWon ? currentStats.playerLosses + 1 : currentStats.playerLosses;
+    
+    // Track AI improvement (higher scores over time = AI learning)
+    final aiScores = List<double>.from(currentStats.aiScoreHistory);
+    aiScores.add(aiScore);
+    
+    // Keep last 20 scores for trend analysis
+    if (aiScores.length > 20) {
+      aiScores.removeAt(0);
+    }
+
+    // Update best player score
+    final bestPlayerScore = currentStats.bestPlayerScore == null
+        ? playerScore
+        : (playerScore > currentStats.bestPlayerScore! ? playerScore : currentStats.bestPlayerScore);
+
+    final updatedStats = AIBattleStats(
+      battleId: battleId,
+      totalBattles: newBattles,
+      playerWins: newWins,
+      playerLosses: newLosses,
+      bestPlayerScore: bestPlayerScore,
+      aiScoreHistory: aiScores,
+      lastRoundNumber: roundNumber,
+    );
+
+    _aiBattleCache[battleId] = updatedStats;
+    await _save();
+  }
+
+  /// Reset all progression (for debugging/testing)
+  static Future<void> resetAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kMissionStats);
+    await prefs.remove(_kAIBattleStats);
+    _missionCache.clear();
+    _aiBattleCache.clear();
+    // Keep loaded with empty cache instead of marking as not loaded
+    // This prevents "not loaded" errors when the app continues running
+  }
+
+  /// Reset specific mission (for debugging/testing)
+  static Future<void> resetMission(int stage) async {
+    if (!_isLoaded) await load();
+    _missionCache.remove(stage);
+    await _save();
+  }
+}
+
+/// Statistics for AI battle mode
+class AIBattleStats {
+  final int battleId;
+  final int totalBattles;
+  final int playerWins;
+  final int playerLosses;
+  final double? bestPlayerScore;
+  final List<double> aiScoreHistory; // Track AI improvement over time
+  final int lastRoundNumber;
+
+  const AIBattleStats({
+    required this.battleId,
+    this.totalBattles = 0,
+    this.playerWins = 0,
+    this.playerLosses = 0,
+    this.bestPlayerScore,
+    this.aiScoreHistory = const [],
+    this.lastRoundNumber = 0,
+  });
+
+  /// Win rate percentage
+  double get winRate {
+    if (totalBattles == 0) return 0.0;
+    return (playerWins / totalBattles * 100);
+  }
+
+  /// Check if AI is improving (compare recent scores to earlier ones)
+  double get aiImprovementTrend {
+    if (aiScoreHistory.length < 4) return 0.0;
+
+    final halfPoint = aiScoreHistory.length ~/ 2;
+    final firstHalf = aiScoreHistory.sublist(0, halfPoint);
+    final secondHalf = aiScoreHistory.sublist(halfPoint);
+
+    final avgFirst = firstHalf.reduce((a, b) => a + b) / firstHalf.length;
+    final avgSecond = secondHalf.reduce((a, b) => a + b) / secondHalf.length;
+
+    // Positive = AI is improving, Negative = AI is getting worse
+    return ((avgSecond - avgFirst) / avgFirst * 100);
+  }
+
+  factory AIBattleStats.fromJson(Map<String, dynamic> json) {
+    return AIBattleStats(
+      battleId: json['battleId'] as int,
+      totalBattles: json['totalBattles'] as int? ?? 0,
+      playerWins: json['playerWins'] as int? ?? 0,
+      playerLosses: json['playerLosses'] as int? ?? 0,
+      bestPlayerScore: json['bestPlayerScore'] as double?,
+      aiScoreHistory: (json['aiScoreHistory'] as List?)?.cast<double>() ?? [],
+      lastRoundNumber: json['lastRoundNumber'] as int? ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'battleId': battleId,
+      'totalBattles': totalBattles,
+      'playerWins': playerWins,
+      'playerLosses': playerLosses,
+      'bestPlayerScore': bestPlayerScore,
+      'aiScoreHistory': aiScoreHistory,
+      'lastRoundNumber': lastRoundNumber,
+    };
+  }
+}
+

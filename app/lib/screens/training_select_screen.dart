@@ -1,14 +1,55 @@
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
 import '../widgets/aurora_button.dart';
+import '../widgets/starfield_background.dart';
 import '../ui/spacing.dart';
 import '../data/missions.dart';
 import '../models/mission_config.dart';
+import '../models/medal.dart';
+import '../models/mission_stats.dart';
+import '../services/progression_store.dart';
 import '../utils/nav.dart';
 import 'stage_brief_screen.dart';
 
-class TrainingSelectScreen extends StatelessWidget {
+class TrainingSelectScreen extends StatefulWidget {
   const TrainingSelectScreen({super.key});
+
+  @override
+  State<TrainingSelectScreen> createState() => _TrainingSelectScreenState();
+}
+
+class _TrainingSelectScreenState extends State<TrainingSelectScreen> with WidgetsBindingObserver {
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // App came back to foreground, refresh
+      setState(() {});
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Rebuild when dependencies change
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
 
   String _getDifficultyDots(int difficulty) {
     // difficulty: 1,2,3 -> "●○○", "●●○", "●●●"
@@ -18,15 +59,35 @@ class TrainingSelectScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
+      body: Stack(
+        children: [
+          // Animated starfield background
+          const Positioned.fill(
+            child: StarfieldBackground(
+              starCount: 150,
+              twinkle: true,
+            ),
           ),
-        ),
-        child: SafeArea(
+          
+          // Nebula overlay for depth
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0.5, -0.5),
+                  radius: 1.5,
+                  colors: [
+                    Color(0x22663399), // Purple nebula
+                    Color(0x11001133),
+                    Color(0x00000000),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+          // Main content
+          SafeArea(
           child: Column(
             children: [
               // ========== HEADER ROW WITH BACK ==========
@@ -88,18 +149,76 @@ class TrainingSelectScreen extends StatelessWidget {
                   separatorBuilder: (_, __) => Gap.md,
                   itemBuilder: (context, index) {
                     final MissionConfig missionConfig = missions[index];
+                    final isUnlocked = ProgressionStore.isStageUnlocked(missionConfig.stage);
+                    final stats = ProgressionStore.getMissionStats(missionConfig.stage);
 
                     return _MissionCard(
                       mission: missionConfig,
+                      isUnlocked: isUnlocked,
+                      stats: stats,
                       difficultyDots: _getDifficultyDots(
                         _difficultyForStage(missionConfig),
                       ),
-                      onStart: () {
+                      onStart: () async {
+                        if (!isUnlocked) {
+                          // Show locked message
+                          showDialog(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              backgroundColor: const Color(0xFF1A1F2E),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                  width: 1,
+                                ),
+                              ),
+                              title: const Text(
+                                'STAGE LOCKED',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  color: Color(0xFF00E0FF),
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              content: Text(
+                                'Complete Stage ${missionConfig.stage - 1} with at least a Bronze medal to unlock this stage.',
+                                style: const TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text(
+                                    'OK',
+                                    style: TextStyle(
+                                      fontFamily: 'Orbitron',
+                                      color: Color(0xFF00E0FF),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                          return;
+                        }
+                        
                         // go to stage brief, passing this mission
-                        AuroraNav.pushSlideUp(
+                        final shouldRefresh = await AuroraNav.pushSlideUp(
                           context: context,
                           page: StageBriefScreen(mission: missionConfig),
                         );
+                        
+                        // If mission was completed, refresh to show new medals/unlocks
+                        if (shouldRefresh == true && context.mounted) {
+                          setState(() {});
+                        }
                       },
                     );
                   },
@@ -175,6 +294,7 @@ class TrainingSelectScreen extends StatelessWidget {
             ],
           ),
         ),
+        ],
       ),
     );
   }
@@ -194,11 +314,15 @@ class TrainingSelectScreen extends StatelessWidget {
 
 class _MissionCard extends StatefulWidget {
   final MissionConfig mission;
+  final bool isUnlocked;
+  final MissionStats stats;
   final String difficultyDots;
   final VoidCallback onStart;
 
   const _MissionCard({
     required this.mission,
+    required this.isUnlocked,
+    required this.stats,
     required this.difficultyDots,
     required this.onStart,
   });
@@ -232,9 +356,26 @@ class _MissionCardState extends State<_MissionCard>
     super.dispose();
   }
 
+  Color _getMedalColor(Medal medal) {
+    switch (medal) {
+      case Medal.platinum:
+        return const Color(0xFFE5E4E2);
+      case Medal.gold:
+        return const Color(0xFFFFD700);
+      case Medal.silver:
+        return const Color(0xFFC0C0C0);
+      case Medal.bronze:
+        return const Color(0xFFCD7F32);
+      case Medal.none:
+        return Colors.grey;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mission = widget.mission;
+    final isUnlocked = widget.isUnlocked;
+    final stats = widget.stats;
 
     return AnimatedBuilder(
       animation: _glowAnimation,
@@ -245,28 +386,36 @@ class _MissionCardState extends State<_MissionCard>
           onTapDown: (_) => setState(() => _isPressed = true),
           onTapUp: (_) => setState(() => _isPressed = false),
           onTapCancel: () => setState(() => _isPressed = false),
-          child: Container(
-            margin: EdgeInsets.zero,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0x1100E0FF),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: const Color(0xFF00E0FF).withOpacity(0.5),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00E0FF).withOpacity(glowOpacity),
-                  blurRadius: _isPressed ? 16 : 8,
-                  spreadRadius: _isPressed ? 2 : 0,
+          child: Opacity(
+            opacity: isUnlocked ? 1.0 : 0.6,
+            child: Container(
+              margin: EdgeInsets.zero,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isUnlocked 
+                    ? const Color(0x1100E0FF) 
+                    : const Color(0x11666666),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isUnlocked
+                      ? const Color(0xFF00E0FF).withOpacity(0.5)
+                      : Colors.grey.withOpacity(0.3),
+                  width: 1.5,
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // top row: "Stage X" + Title + dots
+                boxShadow: isUnlocked
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF00E0FF).withOpacity(glowOpacity),
+                          blurRadius: _isPressed ? 16 : 8,
+                          spreadRadius: _isPressed ? 2 : 0,
+                        ),
+                      ]
+                    : [],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                // top row: "Stage X" + Title + medal/lock
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -275,23 +424,35 @@ class _MissionCardState extends State<_MissionCard>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Stage',
-                            style: TextStyle(
-                              fontFamily: 'Orbitron',
-                              fontSize: 12,
-                              color: Colors.white60,
-                              letterSpacing: 1,
-                            ),
+                          Row(
+                            children: [
+                              const Text(
+                                'Stage',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 12,
+                                  color: Colors.white60,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              if (!isUnlocked) ...[
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.lock,
+                                  size: 14,
+                                  color: Colors.grey,
+                                ),
+                              ],
+                            ],
                           ),
                           Text(
                             'Stage ${mission.stage} — ${mission.title}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Orbitron',
                               fontSize: 18,
-                              color: Color(0xFF00E0FF),
+                              color: isUnlocked ? const Color(0xFF00E0FF) : Colors.grey,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 1,
                             ),
@@ -300,16 +461,36 @@ class _MissionCardState extends State<_MissionCard>
                       ),
                     ),
 
-                    // right block: difficulty dots
-                    Text(
-                      widget.difficultyDots,
-                      style: const TextStyle(
-                        fontFamily: 'Orbitron',
-                        fontSize: 14,
-                        color: Color(0xFF00E0FF),
+                    // right block: medal or difficulty dots
+                    if (isUnlocked && stats.bestMedal != Medal.none) ...[
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            stats.bestMedal.emoji,
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                          Text(
+                            'Attempts: ${stats.attempts}',
+                            style: const TextStyle(
+                              fontFamily: 'Orbitron',
+                              fontSize: 10,
+                              color: Colors.white60,
+                            ),
+                          ),
+                        ],
                       ),
-                      textAlign: TextAlign.right,
-                    ),
+                    ] else ...[
+                      Text(
+                        widget.difficultyDots,
+                        style: TextStyle(
+                          fontFamily: 'Orbitron',
+                          fontSize: 14,
+                          color: isUnlocked ? const Color(0xFF00E0FF) : Colors.grey,
+                        ),
+                        textAlign: TextAlign.right,
+                      ),
+                    ],
                   ],
                 ),
 
@@ -318,10 +499,10 @@ class _MissionCardState extends State<_MissionCard>
                 // mission objective/description
                 Text(
                   mission.objective,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Orbitron',
                     fontSize: 13,
-                    color: Colors.white70,
+                    color: isUnlocked ? Colors.white70 : Colors.grey,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -332,13 +513,14 @@ class _MissionCardState extends State<_MissionCard>
                 Align(
                   alignment: Alignment.centerRight,
                   child: AuroraButton(
-                    label: 'START',
+                    label: isUnlocked ? 'START' : 'LOCKED',
                     onTap: widget.onStart,
-                    style: AuroraButtonStyle.outline,
+                    style: isUnlocked ? AuroraButtonStyle.outline : AuroraButtonStyle.disabled,
                     padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );

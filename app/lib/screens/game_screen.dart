@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
-import '../utils/nav.dart';
-import '../widgets/aurora_background.dart';
+import '../models/medal.dart';
+import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
 
@@ -55,8 +55,8 @@ class _GameScreenState extends State<GameScreen> {
       });
     });
 
-    // Short cinematic pause
-    Future.delayed(const Duration(milliseconds: 1200), () {
+    // Short delay to let assets load (reduced from 1200ms to avoid lander falling)
+    Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) setState(() => _showLoading = false);
     });
   }
@@ -78,14 +78,41 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
 
-    return AuroraBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              // GAME ITSELF in the center
-              Center(child: GameWidget(game: game)),
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Layer 1: Deep space starfield
+          const Positioned.fill(
+            child: StarfieldBackground(
+              starCount: 200,
+              twinkle: true,
+            ),
+          ),
+          
+          // Layer 2: Subtle nebula (different position for variety)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-0.3, 0.4),
+                  radius: 1.2,
+                  colors: [
+                    const Color(0x15663399).withOpacity(0.08), // Very subtle purple
+                    const Color(0x0A001133).withOpacity(0.04),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+          // Layer 3: Game content
+          SafeArea(
+            child: Stack(
+              children: [
+                // GAME ITSELF in the center
+                Center(child: GameWidget(game: game)),
 
               // AURORA coach overlay (top-right), above game but below controls/HUD
               if (game.coachMessage.isNotEmpty && !game.missionFinished)
@@ -301,6 +328,29 @@ class _GameScreenState extends State<GameScreen> {
 
                               Gap.md,
 
+                              // Medal display (only for non-AI mode)
+                              if (!widget.aiChallengeMode && game.lastEarnedMedal != null && game.lastEarnedMedal != Medal.none)
+                                Column(
+                                  children: [
+                                    Text(
+                                      game.lastEarnedMedal!.emoji,
+                                      style: const TextStyle(fontSize: 48),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${game.lastEarnedMedal!.displayName} Medal',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontFamily: 'Orbitron',
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 1.2,
+                                      ),
+                                    ),
+                                    Gap.md,
+                                  ],
+                                ),
+
                               Text(
                                 game.resultAdvice,
                                 style: const TextStyle(
@@ -330,7 +380,8 @@ class _GameScreenState extends State<GameScreen> {
                                   AuroraButton(
                                     label: 'EXIT',
                                     onTap: () {
-                                      AuroraNav.pop(context);
+                                      // Pop and return a signal to refresh
+                                      Navigator.pop(context, true);
                                     },
                                     filled: false,
                                     padding: const EdgeInsets.symmetric(
@@ -347,7 +398,7 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                   ),
                 ),
-              // Loading overlay on top (first 1.2s)
+              // Loading overlay on top (brief 100ms)
               if (_showLoading)
                 Container(
                   alignment: Alignment.center,
@@ -376,9 +427,10 @@ class _GameScreenState extends State<GameScreen> {
                     ],
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

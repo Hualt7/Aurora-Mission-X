@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../theme/aurora_theme.dart';
 
-enum AuroraButtonStyle { filled, outline }
+enum AuroraButtonStyle { filled, outline, disabled }
 
 class AuroraButton extends StatefulWidget {
   final String label;
@@ -38,32 +38,38 @@ class _AuroraButtonState extends State<AuroraButton>
   Widget build(BuildContext context) {
     // Map legacy `filled:` to style if present
     final effectiveIsFilled = widget.filled ?? (widget.style == AuroraButtonStyle.filled);
+    final isDisabled = widget.style == AuroraButtonStyle.disabled;
+    
     final decoration = BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      gradient: effectiveIsFilled ? AuroraTheme.buttonGradient : null,
-      border: effectiveIsFilled
+      gradient: effectiveIsFilled && !isDisabled ? AuroraTheme.buttonGradient : null,
+      border: effectiveIsFilled || isDisabled
           ? null
           : Border.all(
               color: AuroraTheme.cyan,
               width: 2,
             ),
-      boxShadow: [
-        BoxShadow(
-          color: AuroraTheme.cyan.withOpacity(effectiveIsFilled ? 0.6 : 0.4),
-          blurRadius: effectiveIsFilled ? 20 : 15,
-          spreadRadius: effectiveIsFilled ? 2 : 1,
-        ),
-      ],
-      color: effectiveIsFilled ? null : Colors.transparent,
+      boxShadow: isDisabled
+          ? []
+          : [
+              BoxShadow(
+                color: AuroraTheme.cyan.withOpacity(effectiveIsFilled ? 0.6 : 0.4),
+                blurRadius: effectiveIsFilled ? 20 : 15,
+                spreadRadius: effectiveIsFilled ? 2 : 1,
+              ),
+            ],
+      color: isDisabled 
+          ? Colors.grey.withOpacity(0.2)
+          : (effectiveIsFilled ? null : Colors.transparent),
     );
 
     return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
+      onTapDown: isDisabled ? null : (_) => setState(() => _pressed = true),
+      onTapUp: isDisabled ? null : (_) {
         setState(() => _pressed = false);
         widget.onTap();
       },
-      onTapCancel: () => setState(() => _pressed = false),
+      onTapCancel: isDisabled ? null : () => setState(() => _pressed = false),
       child: AnimatedScale(
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,
@@ -79,7 +85,9 @@ class _AuroraButtonState extends State<AuroraButton>
               fontSize: widget.fontSize,
               fontWeight: FontWeight.w600,
               letterSpacing: 1.5,
-              color: effectiveIsFilled ? Colors.white : AuroraTheme.cyan,
+              color: isDisabled 
+                  ? Colors.grey
+                  : (effectiveIsFilled ? Colors.white : AuroraTheme.cyan),
             ),
           ),
         ),

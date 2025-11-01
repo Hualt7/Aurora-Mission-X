@@ -4,6 +4,7 @@ import '../models/mission_config.dart';
 import '../utils/nav.dart';
 import 'game_screen.dart';
 import '../widgets/aurora_button.dart';
+import '../widgets/starfield_background.dart';
 import '../ui/spacing.dart';
 import '../game/lander_game.dart';
 
@@ -43,15 +44,18 @@ class StageBriefScreen extends StatelessWidget {
     final tips = _getTrainingTips();
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0A0F1A), Color(0xFF111827)],
+      body: Stack(
+        children: [
+          // Animated starfield background
+          const Positioned.fill(
+            child: StarfieldBackground(
+              starCount: 100,
+              twinkle: true,
+            ),
           ),
-        ),
-        child: SafeArea(
+          
+          // Main content
+          SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isShort = constraints.maxHeight < 700;
@@ -236,11 +240,17 @@ class StageBriefScreen extends StatelessWidget {
                       width: double.infinity,
                       child: AuroraButton(
                         label: 'YOUR TURN — START STAGE',
-                        onTap: () {
-                          AuroraNav.pushSlideUp(
+                        onTap: () async {
+                          // Wait for game to complete and check if we should refresh
+                          final shouldRefresh = await AuroraNav.pushSlideUp(
                             context: context,
                             page: GameScreen(mission: mission),
                           );
+                          
+                          // If game was completed, pop back to training select with refresh signal
+                          if (shouldRefresh == true && context.mounted) {
+                            Navigator.pop(context, true);
+                          }
                         },
                         style: AuroraButtonStyle.filled,
                         padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 24),
@@ -252,6 +262,7 @@ class StageBriefScreen extends StatelessWidget {
             },
           ),
         ),
+        ],
       ),
     );
   }

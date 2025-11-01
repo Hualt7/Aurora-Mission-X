@@ -11,6 +11,8 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    maxLandingSpeed: 140.0,  // Same as safe landing speed
+    maxTimeSeconds: 15.0,
   ),
 
   // Stage 2: Rotation Control
@@ -23,6 +25,8 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    maxLandingSpeed: 140.0,
+    maxTimeSeconds: 15.0,
   ),
 
   // Stage 3: Precision Pad Landing
@@ -35,6 +39,8 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    maxLandingSpeed: 140.0,
+    maxTimeSeconds: 16.0,
   ),
 
   // Stage 4: Low Fuel Survival
@@ -47,6 +53,8 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    maxLandingSpeed: 140.0,
+    maxTimeSeconds: 18.0,
   ),
 
   // Stage 5: Hazard Dodge
@@ -59,6 +67,8 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: true,
+    maxLandingSpeed: 140.0,
+    maxTimeSeconds: 18.0,
   ),
 
   // Stage 6: Wind Drift Compensation
@@ -71,6 +81,8 @@ final List<MissionConfig> missions = [
     windX: 40,
     nightMode: false,
     hazardsEnabled: false,
+    maxLandingSpeed: 140.0,
+    maxTimeSeconds: 18.0,
   ),
 
   // Stage 7: Night Landing
@@ -83,5 +95,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: true,
     hazardsEnabled: false,
+    maxLandingSpeed: 140.0,
+    maxTimeSeconds: 20.0,
   ),
 ];
