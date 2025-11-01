@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vibration/vibration.dart';
 import '../services/settings_store.dart';
+import '../services/settings_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -12,6 +13,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _showHudOverlay = true;
   bool _lowGraphicsMode = false;
+  bool _useOnlineAI = false;
   
   @override
   void initState() {
@@ -21,6 +23,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _vibrationOnImpact = SettingsStore.enableHaptics;
       _sfxAudio = SettingsStore.enableSfx;
     });
+    _loadOnlineAISetting();
+  }
+  
+  Future<void> _loadOnlineAISetting() async {
+    final value = await SettingsService.getUseOnlineAI();
+    if (mounted) {
+      setState(() {
+        _useOnlineAI = value;
+      });
+    }
   }
   
   bool _vibrationOnImpact = true;
@@ -236,6 +248,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       _sfxAudio = value;
                                     });
                                     await SettingsStore.setSfx(value);
+                                  },
+                                  activeColor: const Color(0xFF00E0FF),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            // Online AI (Gemini) toggle
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Use Online AI (Gemini)',
+                                        style: TextStyle(
+                                          fontFamily: 'Orbitron',
+                                          fontSize: 13,
+                                          color: Colors.white70,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'AURORA uses online AI when enabled',
+                                        style: TextStyle(
+                                          fontFamily: 'Orbitron',
+                                          fontSize: 11,
+                                          color: Colors.white.withOpacity(0.5),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Switch(
+                                  value: _useOnlineAI,
+                                  onChanged: (value) async {
+                                    setState(() {
+                                      _useOnlineAI = value;
+                                    });
+                                    await SettingsService.setUseOnlineAI(value);
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            value
+                                                ? 'Online AI enabled (if API key is set).'
+                                                : 'Online AI disabled. Using offline hints.',
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    }
                                   },
                                   activeColor: const Color(0xFF00E0FF),
                                 ),

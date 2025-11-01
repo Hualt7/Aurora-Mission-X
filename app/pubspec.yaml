@@ -36,6 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   flame: ^1.33.0
   flame_audio: ^2.11.10
+  google_generative_ai: ^0.4.6
+  shared_preferences: ^2.3.2
+  vibration: ^2.0.0
 
 dev_dependencies:
   flutter_test:

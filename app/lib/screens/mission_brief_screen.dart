@@ -4,6 +4,9 @@ import '../widgets/aurora_title.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
 import '../utils/nav.dart';
+import '../services/aurora_online.dart';
+import '../services/settings_service.dart';
+import '../services/hint_engine.dart';
 import 'training_select_screen.dart';
 
 class MissionBriefScreen extends StatefulWidget {
@@ -19,23 +22,28 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
 
   // Scroll controller for chat ListView
   final ScrollController _chatScrollController = ScrollController();
+  
+  // Text field controller for Q&A
+  final TextEditingController _questionController = TextEditingController();
+  final FocusNode _questionFocus = FocusNode();
 
   // Scripted intro briefing from AURORA
   final List<String> _script = const [
-    "AURORA: Welcome, Cadet. You’re entering the UAE Deep Space Training Program.",
+    "AURORA: Welcome, Cadet. You're entering the UAE Deep Space Training Program.",
     "AURORA: Your mission is to master controlled descent and precision landing.",
-    "AURORA: We’ll build your skills step by step—thrust control, rotation, targeting.",
+    "AURORA: We'll build your skills step by step—thrust control, rotation, targeting.",
     "AURORA: Every safe landing protects payloads, science, and future crewed missions.",
     "AURORA: Watch your ALT and VSPD. Fuel is limited. Plan, correct, breathe.",
-    "AURORA: When ready, begin training. I’ll be with you on every step.",
+    "AURORA: Ask me questions anytime. When ready, begin training.",
   ];
 
   // Typing / sequencing state
   bool _isTyping = false;
   bool _finishedBriefing = false;
   int _currentScriptIndex = 0;
-
-  // Q&A removed for streamlined brief
+  
+  // Hint engine for offline responses
+  final HintEngine _hintEngine = HintEngine();
 
   @override
   void initState() {
@@ -46,6 +54,8 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
   @override
   void dispose() {
     _chatScrollController.dispose();
+    _questionController.dispose();
+    _questionFocus.dispose();
     super.dispose();
   }
 
@@ -96,7 +106,71 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
     });
   }
 
-  // Q&A handlers removed
+  // Q&A handlers
+  Future<void> _sendToAurora(String userText) async {
+    if (userText.trim().isEmpty) return;
+    
+    // 1) append the user bubble right away
+    setState(() {
+      _messages.add(
+        _ChatEntry(
+          speaker: 'YOU',
+          text: userText,
+          fromAurora: false,
+        ),
+      );
+    });
+    _scrollToEnd();
+
+    // 2) show typing indicator
+    setState(() {
+      _isTyping = true;
+    });
+
+    // 3) check settings to see if we should try online first
+    final useOnline = await SettingsService.getUseOnlineAI();
+    String reply;
+    const stageId = 'briefing'; // or could be mission-specific
+
+    if (useOnline) {
+      final online = await AuroraOnline.ask(stageId: stageId, userText: userText);
+      if (online.contains('Using offline hints')) {
+        // fallback to offline
+        reply = _hintEngine.answerFor(stageId, userText);
+      } else {
+        reply = online;
+      }
+    } else {
+      reply = _hintEngine.answerFor(stageId, userText);
+    }
+
+    // 4) hide typing indicator, append AURORA bubble
+    if (mounted) {
+      setState(() {
+        _isTyping = false;
+        _messages.add(
+          _ChatEntry(
+            speaker: 'AURORA',
+            text: reply,
+            fromAurora: true,
+          ),
+        );
+      });
+      _scrollToEnd();
+    }
+  }
+  
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chatScrollController.hasClients) {
+        _chatScrollController.animateTo(
+          _chatScrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -212,13 +286,109 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
                     ),
                   ),
 
+                  // Q&A input field (shown after briefing)
+                  if (_finishedBriefing)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0A0F1A),
+                        border: Border(
+                          top: BorderSide(
+                            color: const Color(0xFF00E0FF).withOpacity(0.3),
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _questionController,
+                              focusNode: _questionFocus,
+                              style: const TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 13,
+                                color: Colors.white,
+                                letterSpacing: 0.5,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Ask AURORA a question...',
+                                hintStyle: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 12,
+                                  color: Colors.white.withOpacity(0.4),
+                                  letterSpacing: 0.5,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(
+                                    color: const Color(0xFF00E0FF).withOpacity(0.3),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(
+                                    color: const Color(0xFF00E0FF).withOpacity(0.3),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFF00E0FF),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                              ),
+                              onSubmitted: (text) async {
+                                if (text.trim().isNotEmpty) {
+                                  await _sendToAurora(text.trim());
+                                  _questionController.clear();
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () async {
+                              final text = _questionController.text.trim();
+                              if (text.isNotEmpty) {
+                                await _sendToAurora(text);
+                                _questionController.clear();
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00E0FF).withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.send,
+                                color: Color(0xFF00E0FF),
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // Begin Training button
                   AnimatedOpacity(
                     opacity: _finishedBriefing ? 1 : 0,
                     duration: const Duration(milliseconds: 300),
                     child: IgnorePointer(
                       ignoring: !_finishedBriefing,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                         child: Center(
                           child: AuroraButton(
                             label: 'BEGIN TRAINING',
@@ -263,17 +433,85 @@ class _ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      entry.text,
-      style: const TextStyle(
-        fontFamily: 'Orbitron',
-        fontSize: 14,
-        color: Colors.white70,
-        height: 1.5,
-        letterSpacing: 0.6,
-      ),
-      textAlign: TextAlign.left,
-    );
+    if (entry.fromAurora) {
+      // AURORA messages - left-aligned with cyan accent
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            margin: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00E0FF).withOpacity(0.15),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: const Color(0xFF00E0FF).withOpacity(0.3),
+                width: 1,
+              ),
+            ),
+            child: const Icon(
+              Icons.psychology,
+              color: Color(0xFF00E0FF),
+              size: 16,
+            ),
+          ),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00E0FF).withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF00E0FF).withOpacity(0.2),
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                entry.text,
+                style: const TextStyle(
+                  fontFamily: 'Orbitron',
+                  fontSize: 13,
+                  color: Colors.white70,
+                  height: 1.5,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    } else {
+      // User messages - right-aligned
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00E0FF).withOpacity(0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF00E0FF).withOpacity(0.4),
+                  width: 1,
+                ),
+              ),
+              child: Text(
+                entry.text,
+                style: const TextStyle(
+                  fontFamily: 'Orbitron',
+                  fontSize: 13,
+                  color: Colors.white,
+                  height: 1.5,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
   }
 }
 

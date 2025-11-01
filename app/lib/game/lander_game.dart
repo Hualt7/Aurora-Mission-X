@@ -121,6 +121,13 @@ class LanderGame extends FlameGame {
   // loading state
   bool isLoaded = false;
   
+  /// Reset all control inputs to false (called when screen opens)
+  void resetControls() {
+    leftPressed = false;
+    rightPressed = false;
+    thrustPressed = false;
+  }
+  
   // HUD display smoothing
   double _displayAltitude = 0;
   double _displayVSpeed = 0;
