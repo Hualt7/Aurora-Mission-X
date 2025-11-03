@@ -1,0 +1,187 @@
+[
+  {
+    "episode": 1,
+    "successRate": 0.0,
+    "avgReward": -95.0,
+    "avgLandingSpeed": 287.5,
+    "avgFuelRemaining": 0.0,
+    "totalCrashes": 1,
+    "totalSafeLandings": 0,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 175, "y": 150},
+        {"x": 170, "y": 220},
+        {"x": 165, "y": 320},
+        {"x": 160, "y": 450}
+      ],
+      "angles": [0.0, -0.2, -0.5, -0.8, -1.2],
+      "thrustStates": [false, false, true, true, false],
+      "finalSpeed": 287.5,
+      "crashed": true,
+      "outcome": "CRASHED"
+    }
+  },
+  {
+    "episode": 500,
+    "successRate": 0.05,
+    "avgReward": -60.0,
+    "avgLandingSpeed": 195.2,
+    "avgFuelRemaining": 5.0,
+    "totalCrashes": 475,
+    "totalSafeLandings": 25,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 180},
+        {"x": 180, "y": 280},
+        {"x": 180, "y": 380},
+        {"x": 180, "y": 470}
+      ],
+      "angles": [0.0, 0.0, 0.1, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 195.2,
+      "crashed": true,
+      "outcome": "CRASHED"
+    }
+  },
+  {
+    "episode": 1000,
+    "successRate": 0.15,
+    "avgReward": -30.0,
+    "avgLandingSpeed": 152.8,
+    "avgFuelRemaining": 12.0,
+    "totalCrashes": 850,
+    "totalSafeLandings": 150,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 200},
+        {"x": 180, "y": 320},
+        {"x": 180, "y": 420},
+        {"x": 180, "y": 490}
+      ],
+      "angles": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 152.8,
+      "crashed": true,
+      "outcome": "CRASHED"
+    }
+  },
+  {
+    "episode": 2000,
+    "successRate": 0.35,
+    "avgReward": 10.0,
+    "avgLandingSpeed": 118.4,
+    "avgFuelRemaining": 18.0,
+    "totalCrashes": 1300,
+    "totalSafeLandings": 700,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 220},
+        {"x": 180, "y": 350},
+        {"x": 180, "y": 450},
+        {"x": 180, "y": 495}
+      ],
+      "angles": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 118.4,
+      "crashed": false,
+      "outcome": "SAFE"
+    }
+  },
+  {
+    "episode": 3000,
+    "successRate": 0.55,
+    "avgReward": 45.0,
+    "avgLandingSpeed": 95.6,
+    "avgFuelRemaining": 25.0,
+    "totalCrashes": 1350,
+    "totalSafeLandings": 1650,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 230},
+        {"x": 180, "y": 360},
+        {"x": 180, "y": 460},
+        {"x": 180, "y": 495}
+      ],
+      "angles": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 95.6,
+      "crashed": false,
+      "outcome": "SAFE"
+    }
+  },
+  {
+    "episode": 5000,
+    "successRate": 0.75,
+    "avgReward": 80.0,
+    "avgLandingSpeed": 72.3,
+    "avgFuelRemaining": 35.0,
+    "totalCrashes": 1250,
+    "totalSafeLandings": 3750,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 240},
+        {"x": 180, "y": 370},
+        {"x": 180, "y": 470},
+        {"x": 180, "y": 495}
+      ],
+      "angles": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 72.3,
+      "crashed": false,
+      "outcome": "SAFE"
+    }
+  },
+  {
+    "episode": 7500,
+    "successRate": 0.88,
+    "avgReward": 125.0,
+    "avgLandingSpeed": 58.7,
+    "avgFuelRemaining": 42.0,
+    "totalCrashes": 900,
+    "totalSafeLandings": 6600,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 250},
+        {"x": 180, "y": 380},
+        {"x": 180, "y": 475},
+        {"x": 180, "y": 495}
+      ],
+      "angles": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 58.7,
+      "crashed": false,
+      "outcome": "SAFE"
+    }
+  },
+  {
+    "episode": 10000,
+    "successRate": 0.92,
+    "avgReward": 150.0,
+    "avgLandingSpeed": 52.3,
+    "avgFuelRemaining": 47.0,
+    "totalCrashes": 800,
+    "totalSafeLandings": 9200,
+    "sampleTrajectory": {
+      "positions": [
+        {"x": 180, "y": 100},
+        {"x": 180, "y": 255},
+        {"x": 180, "y": 385},
+        {"x": 180, "y": 480},
+        {"x": 180, "y": 495}
+      ],
+      "angles": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "thrustStates": [false, true, true, true, true],
+      "finalSpeed": 52.3,
+      "crashed": false,
+      "outcome": "SAFE"
+    }
+  }
+]
+

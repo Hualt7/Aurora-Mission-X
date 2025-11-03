@@ -11,11 +11,13 @@ import 'screens/ai_battle_screen.dart';
 import 'data/missions.dart';
 import 'services/settings_store.dart';
 import 'services/progression_store.dart';
+import 'services/leaderboard_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SettingsStore.load();
   await ProgressionStore.load(); // Load medal and progression data
+  await LeaderboardStore.load(); // Load leaderboard data
   runApp(const JustitiaQuestApp());
 }
 

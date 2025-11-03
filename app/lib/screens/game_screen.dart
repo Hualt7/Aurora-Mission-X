@@ -114,8 +114,125 @@ class _GameScreenState extends State<GameScreen> {
                 // GAME ITSELF in the center
                 Center(child: GameWidget(game: game)),
 
+              // RACE UI OVERLAY (top-right) - Only in AI challenge mode
+              if (widget.aiChallengeMode && !game.missionFinished)
+                Positioned(
+                  top: 16,
+                  right: 16,
+                  left: 200, // Leave space for HUD on the left
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC0A0F1A),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFF00E0FF),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00E0FF).withOpacity(0.4),
+                          blurRadius: 16,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Player status
+                        Column(
+                          children: [
+                            const Text(
+                              'YOU',
+                              style: TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 10,
+                                color: Colors.white60,
+                                letterSpacing: 1,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: game.playerFinished
+                                    ? (game.playerLandedSafe ? Colors.green : Colors.red)
+                                    : Colors.white,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: game.playerFinished
+                                        ? (game.playerLandedSafe ? Colors.green : Colors.red)
+                                        : Colors.white,
+                                    blurRadius: 8,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 24),
+                        // VS label
+                        const Text(
+                          'VS',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 16,
+                            color: Color(0xFF00E0FF),
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        // AI status
+                        Column(
+                          children: [
+                            const Text(
+                              'AI',
+                              style: TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 10,
+                                color: Colors.white60,
+                                letterSpacing: 1,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: game.aiFinished
+                                    ? (game.aiLandedSafe ? Colors.green : Colors.red)
+                                    : const Color(0xFF00E0FF),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: game.aiFinished
+                                        ? (game.aiLandedSafe ? Colors.green : Colors.red)
+                                        : const Color(0xFF00E0FF),
+                                    blurRadius: 8,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
               // AURORA coach overlay (top-right), above game but below controls/HUD
-              if (game.coachMessage.isNotEmpty && !game.missionFinished)
+              if (game.coachMessage.isNotEmpty && !game.missionFinished && !widget.aiChallengeMode)
                 Positioned(
                   top: 16,
                   right: 16,

@@ -6,7 +6,12 @@ import '../routes/fade_route.dart';
 import 'mission_brief_screen.dart';
 import 'about_screen.dart';
 import 'settings_screen.dart';
+import 'leaderboard_screen.dart';
+import 'ar_screen.dart';
+import 'ai_training_theater_screen.dart';
 import '../widgets/aurora_button.dart';
+import '../widgets/glass_button.dart';
+import '../utils/haptic_utils.dart';
 import '../ui/spacing.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -123,11 +128,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         builder: (context, _) {
                           return Transform.scale(
                             scale: _scale.value,
-                            child: AuroraButton(
+                            child: GlassButton(
                               label: 'START MISSION',
-                              onTap: () => pushFade(context, const MissionBriefScreen()),
-                              style: AuroraButtonStyle.filled,
-                              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
+                              icon: Icons.rocket_launch,
+                              filled: true,
+                              gradientColors: const [
+                                Color(0xFF00E0FF),
+                                Color(0xFF8A2BE2),
+                              ],
+                              onTap: () {
+                                HapticUtils.medium();
+                                pushFade(context, const MissionBriefScreen());
+                              },
                             ),
                           );
                         },
@@ -135,11 +147,54 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
                       Gap.md,
 
-                      AuroraButton(
-                        label: 'ABOUT THE PROJECT',
-                        onTap: () => pushFade(context, const AboutScreen()),
-                        style: AuroraButtonStyle.outline,
-                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 40),
+                      GlassButton(
+                        label: 'LEADERBOARD',
+                        icon: Icons.emoji_events,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFFD700), Color(0xFFFF8800)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const LeaderboardScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'AR MODE',
+                        icon: Icons.view_in_ar,
+                        filled: false,
+                        gradientColors: const [Color(0xFF00E0FF), Color(0xFF00B8CC)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const ArScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'WATCH AI LEARN',
+                        icon: Icons.psychology,
+                        filled: false,
+                        gradientColors: const [Color(0xFF8A2BE2), Color(0xFFFF1493)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const AITrainingTheaterScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'ABOUT PROJECT',
+                        icon: Icons.info_outline,
+                        filled: false,
+                        gradientColors: const [Color(0xFF00E0FF), Color(0xFF8A2BE2)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const AboutScreen());
+                        },
                       ),
 
                       const Spacer(flex: 3),

@@ -105,7 +105,7 @@ class HazardManager extends Component {
 
   final List<Hazard> _hazards = [];
   double _spawnTimer = 0.0;
-  double _spawnInterval = 1.5; // seconds between spawns
+  double _spawnInterval = 1.8; // seconds between spawns (tuned from 1.5 for better gameplay)
   final math.Random _rand = math.Random();
   
   /// Enable/disable hazard spawning and collision (e.g., for demo mode)
@@ -116,7 +116,7 @@ class HazardManager extends Component {
   bool get demoMode => _demoMode;
   set demoMode(bool value) {
     _demoMode = value;
-    _spawnInterval = value ? 0.6 : 1.5; // Much faster spawning in demo
+    _spawnInterval = value ? 0.6 : 1.8; // Much faster spawning in demo (updated base interval)
   }
 
   /// Called manually from LanderGame.update(dt)
@@ -144,9 +144,9 @@ class HazardManager extends Component {
     final spawnX = _rand.nextDouble() * (gameRefSize.x - 40) + 20;
     final spawnY = -40 + _rand.nextDouble() * 20; // slightly offscreen
 
-    // Give it some downward speed and slight horizontal drift
-    final vx = (_rand.nextDouble() * 60 - 30); // -30..30
-    final vy = 120 + _rand.nextDouble() * 40;  // 120..160
+    // Tuned horizontal and vertical speeds for better gameplay
+    final vx = (_rand.nextDouble() * 50 - 25); // -25..25 (reduced from -30..30)
+    final vy = 100 + _rand.nextDouble() * 50;  // 100..150 (slower than 120..160)
 
     final hazard = Hazard(
       startPos: Vector2(spawnX, spawnY),

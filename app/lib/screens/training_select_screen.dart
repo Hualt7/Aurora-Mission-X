@@ -10,6 +10,7 @@ import '../models/mission_stats.dart';
 import '../services/progression_store.dart';
 import '../utils/nav.dart';
 import 'stage_brief_screen.dart';
+import 'leaderboard_screen.dart';
 
 class TrainingSelectScreen extends StatefulWidget {
   const TrainingSelectScreen({super.key});
@@ -230,7 +231,40 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 child: Column(
                   children: [
-                    // Temporary AI Challenge (BETA) button
+                    // Leaderboard button
+                    GestureDetector(
+                      onTap: () {
+                        AuroraNav.pushSlideUp(
+                          context: context,
+                          page: const LeaderboardScreen(),
+                        );
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFF00E0FF).withOpacity(0.5),
+                            width: 2,
+                          ),
+                          color: const Color(0x1100E0FF),
+                        ),
+                        child: const Text(
+                          '🏆 VIEW LEADERBOARD',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF00E0FF),
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Gap.md,
+                    // AI Challenge (BETA) button
                     GestureDetector(
                       onTap: () {
                         Navigator.pushNamed(context, '/ai-battle');

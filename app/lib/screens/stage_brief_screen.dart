@@ -8,30 +8,37 @@ import '../widgets/starfield_background.dart';
 import '../ui/spacing.dart';
 import '../game/lander_game.dart';
 
-class StageBriefScreen extends StatelessWidget {
+class StageBriefScreen extends StatefulWidget {
   final MissionConfig mission;
 
   const StageBriefScreen({super.key, required this.mission});
+
+  @override
+  State<StageBriefScreen> createState() => _StageBriefScreenState();
+}
+
+class _StageBriefScreenState extends State<StageBriefScreen> {
+  bool _aiGhostEnabled = false;
 
   List<String> _getTrainingTips() {
     // Generate tips based on mission characteristics
     final tips = <String>[];
 
-    if (mission.windX > 0) {
+    if (widget.mission.windX > 0) {
       tips.add(
         'Wind will push you sideways. Use rotation + thrust to correct.',
       );
       tips.add('Anticipate drift early and compensate with controlled burns.');
-    } else if (mission.startingFuel < 50) {
+    } else if (widget.mission.startingFuel < 50) {
       tips.add('Fuel is limited. Use short, controlled bursts.');
       tips.add('Plan your descent path carefully before starting.');
-    } else if (mission.nightMode) {
+    } else if (widget.mission.nightMode) {
       tips.add('Visibility is low. Trust your HUD: ALT and VSPD.');
       tips.add('Landing pad will glow - use it as your guide.');
     } else {
       tips.add('Use main thruster 🔥 to slow down before touchdown.');
       tips.add('Keep vertical speed under 140 m/s when landing.');
-      if (mission.stage >= 3) {
+      if (widget.mission.stage >= 3) {
         tips.add('Aim for the glowing cyan landing pad for full score.');
       }
     }
@@ -122,7 +129,7 @@ class StageBriefScreen extends StatelessWidget {
                             ],
                           ).createShader(bounds),
                           child: Text(
-                            'Stage ${mission.stage}: ${mission.title}',
+                            'Stage ${widget.mission.stage}: ${widget.mission.title}',
                             style: TextStyle(
                               fontFamily: 'Orbitron',
                               fontSize: isShort ? 20.0 : 24.0,
@@ -136,7 +143,7 @@ class StageBriefScreen extends StatelessWidget {
                         ),
                         Gap.md,
                         Text(
-                          mission.objective,
+                          widget.mission.objective,
                           style: const TextStyle(
                             fontFamily: 'Orbitron',
                             fontSize: 14,
@@ -218,12 +225,70 @@ class StageBriefScreen extends StatelessWidget {
 
                           Gap.md,
 
+                          // AI Ghost Race Toggle
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: const Color(0x1100E0FF),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'AI Ghost Race',
+                                        style: TextStyle(
+                                          fontFamily: 'Orbitron',
+                                          fontSize: 16,
+                                          color: Color(0xFF00E0FF),
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 1,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Race against AURORA AI',
+                                        style: TextStyle(
+                                          fontFamily: 'Orbitron',
+                                          fontSize: 12,
+                                          color: Colors.white.withOpacity(0.6),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Switch(
+                                  value: _aiGhostEnabled,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _aiGhostEnabled = value;
+                                    });
+                                  },
+                                  activeColor: const Color(0xFF00E0FF),
+                                  activeTrackColor: const Color(0xFF00E0FF).withOpacity(0.3),
+                                  inactiveThumbColor: Colors.grey,
+                                  inactiveTrackColor: Colors.grey.withOpacity(0.3),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          Gap.md,
+
                           // Watch Demo button
                           SizedBox(
                             width: double.infinity,
                             child: AuroraButton(
                               label: 'WATCH DEMO (8s)',
-                              onTap: () => _showDemoModal(context, mission.stage),
+                              onTap: () => _showDemoModal(context, widget.mission.stage),
                               style: AuroraButtonStyle.outline,
                               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                             ),
@@ -239,12 +304,15 @@ class StageBriefScreen extends StatelessWidget {
                     child: SizedBox(
                       width: double.infinity,
                       child: AuroraButton(
-                        label: 'YOUR TURN — START STAGE',
+                        label: _aiGhostEnabled ? 'START RACE' : 'YOUR TURN — START STAGE',
                         onTap: () async {
                           // Wait for game to complete and check if we should refresh
                           final shouldRefresh = await AuroraNav.pushSlideUp(
                             context: context,
-                            page: GameScreen(mission: mission),
+                            page: GameScreen(
+                              mission: widget.mission,
+                              aiChallengeMode: _aiGhostEnabled,
+                            ),
                           );
                           
                           // If game was completed, pop back to training select with refresh signal
@@ -275,7 +343,7 @@ class StageBriefScreen extends StatelessWidget {
       builder: (modalContext) {
         // Create game instance
         final demoGame = LanderGame(
-          mission: mission,
+          mission: widget.mission,
         );
         
         // Start demo after game loads

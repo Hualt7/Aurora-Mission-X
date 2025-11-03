@@ -39,6 +39,9 @@ dependencies:
   google_generative_ai: ^0.4.6
   shared_preferences: ^2.3.2
   vibration: ^2.0.0
+  camera: ^0.10.5+5
+  vector_math: ^2.1.4
+  sensors_plus: ^4.0.2
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +71,7 @@ flutter:
     - assets/images/flame_sheet.png
     - assets/images/rock.png
     - assets/audio/
+    - assets/data/training_data.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

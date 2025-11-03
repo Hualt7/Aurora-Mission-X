@@ -9,13 +9,17 @@ class LanderAIController {
   bool hasLanded = false;
   bool hasCrashed = false;
 
+  // Tuned PD parameters for better control
   final double maxTilt = 0.35; // ~20°
   final double vxMax = 120.0;
   final double vyMax = 140.0;
 
-  final double kx = 0.8, kvx = 1.2; // lateral control
-  final double ky = 1.2, kvy = 2.0; // vertical control
-  final double kAng = 2.5, kdAng = 1.2;
+  // Lateral control - improved response and damping
+  final double kx = 1.2, kvx = 1.6; // position gain, velocity damping
+  // Vertical control - smoother descent
+  final double ky = 1.5, kvy = 2.4; // position gain, velocity damping
+  // Angular control - more stable rotation
+  final double kAng = 3.0, kdAng = 1.5; // angle gain, angular velocity damping
 
   void updateAI({
     required double dt,
@@ -65,11 +69,11 @@ class PdAutopilot {
   final double Function() getPadTopY;
   final double Function() getWindX;
 
-  // Tunables
-  final double targetVspd = -30; // aim a gentle descent near touchdown
-  final double kV = 0.015;       // vertical PD to set thrust
-  final double kX = 0.006;       // horizontal position correction -> rotation target
-  final double kA = 1.8;         // angle PD to achieve rotation target
+  // Tuned PD parameters for wind compensation and smoother landing
+  final double targetVspd = -25; // aim a gentler descent near touchdown (was -30)
+  final double kV = 0.018;       // vertical PD to set thrust (increased for better response)
+  final double kX = 0.008;       // horizontal position correction -> rotation target (increased for wind)
+  final double kA = 2.2;         // angle PD to achieve rotation target (more aggressive)
 
   PdInputs step({
     required Vector2 pos,

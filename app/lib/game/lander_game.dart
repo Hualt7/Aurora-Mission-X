@@ -881,12 +881,32 @@ class LanderGame extends FlameGame {
 
     final nightNote = mission.nightMode ? '\nVIS LOW' : '';
 
+    // Enhanced HUD for AI challenge mode
+    if (aiChallengeMode) {
+      final aiAltitude = aiLander != null 
+          ? (groundY - aiLander!.position.y).clamp(0, double.infinity) 
+          : 0.0;
+      final aiStatus = aiFinished 
+          ? (aiLandedSafe ? '✓ SAFE' : '✗ CRASH')
+          : 'ACTIVE';
+      
+      hudText.text =
+          '━━ YOU ━━\n'
+          'ALT   ${_displayAltitude.toStringAsFixed(1)}\n'
+          'VSPD  ${_displayVSpeed.toStringAsFixed(1)}\n'
+          'FUEL  ${fuel.toStringAsFixed(0)}%\n'
+          '\n━━ AI ━━\n'
+          'ALT   ${aiAltitude.toStringAsFixed(1)}\n'
+          'STAT  $aiStatus'
+          '$nightNote';
+    } else {
     hudText.text =
         'ALT   ${_displayAltitude.toStringAsFixed(1)}\n'
         'VSPD  ${_displayVSpeed.toStringAsFixed(1)}\n'
         'FUEL  ${fuel.toStringAsFixed(0)}%\n'
         'SCORE $score'
         '$nightNote';
+    }
   }
 
   void resetMission() {
