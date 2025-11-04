@@ -253,12 +253,10 @@ class AboutScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             const Text(
                               'Team AURORA UAE\n\n'
-                              'Husain Al Taweel\n'
-                              'Robotics & AI — Khalifa University\n'
-                              'Lead Developer, Mission Systems & Flight Control\n\n'
-                              'Hoor Al Mazrouei\n'
-                              'Computer Engineering — United Arab Emirates University\n'
-                              'UI/UX Design, Training Flow & Outreach\n\n'
+                              'Husain Altelly\n'
+                              'Robotics & AI — Khalifa University\n\n'
+                              'Hoor Salman\n'
+                              'Computer Engineering — United Arab Emirates University\n\n'
                               'AI Assistant: AURORA\n'
                               'Powered by Google Gemini 2.5 Flash',
                               style: TextStyle(
