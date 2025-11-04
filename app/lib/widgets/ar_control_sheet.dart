@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import '../models/ar_hotspot.dart';
+import '../services/sfx_service.dart';
 
 /// AR control sheet that displays at the bottom of the screen
 class ArControlSheet extends StatelessWidget {
@@ -226,7 +227,10 @@ class _ControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ElevatedButton(
-      onPressed: onPressed,
+      onPressed: onPressed == null ? null : () {
+        SFXService().lightHaptic();
+        onPressed!();
+      },
       style: ElevatedButton.styleFrom(
         backgroundColor: color.withOpacity(0.2),
         foregroundColor: color,
@@ -266,7 +270,10 @@ class _HotspotChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        SFXService().lightHaptic();
+        onTap();
+      },
       child: Container(
         width: 120,
         margin: const EdgeInsets.only(right: 10),

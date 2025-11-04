@@ -58,6 +58,13 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
       _scrollToEnd();
     };
     _playBriefingSequence();
+
+    // Auto-focus the input field after briefing completes
+    Future.delayed(const Duration(milliseconds: 5000), () {
+      if (mounted && _finishedBriefing) {
+        _questionFocus.requestFocus();
+      }
+    });
   }
 
   @override
@@ -118,7 +125,16 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
   // Q&A handlers
   Future<void> _sendToAurora(String userText) async {
     if (userText.trim().isEmpty) return;
-    
+
+    // Prevent duplicate sends while already processing
+    if (_isTyping) {
+      print('⚠️ Already sending a message, ignoring duplicate send');
+      return;
+    }
+
+    // Clear the input field immediately to prevent duplicate sends
+    _questionController.clear();
+
     // 1) append the user bubble right away
     setState(() {
       _messages.add(
@@ -144,20 +160,33 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
     // 2) show typing indicator (also managed by AuroraOnline.onLoadingChanged)
     setState(() { _isTyping = true; });
 
-    // 3) Always use Gemini online AI for this screen. Fallback to offline if needed.
+    // 3) Always use Gemini online AI for this screen (FORCED - no offline fallback)
     String reply;
     const stageId = 'briefing';
+
+    print('🤖 Sending to Gemini: "$userText"');
     final online = await AuroraOnline.ask(stageId: stageId, userText: userText);
+    print('🤖 Gemini response: "$online"');
+
+    // Only use offline fallback if Gemini completely fails
     if (online.startsWith('AI not configured') ||
-        online.startsWith('Request timed out') ||
-        online.startsWith('AI configuration error') ||
-        online.startsWith('AI service quota exceeded') ||
-        online.startsWith('AI error') ||
-        online.startsWith('An unexpected error')) {
-      // Fallback to offline hint engine
-      reply = _hintEngine.answerFor(stageId, userText);
+        online.startsWith('AI configuration error')) {
+      // Critical error - show error message
+      reply = '⚠️ Gemini AI not configured. Please add your API key in Settings > AI Configuration.\n\nFallback: ${_hintEngine.answerFor(stageId, userText)}';
+      print('❌ Gemini not configured, using fallback');
+    } else if (online.startsWith('Request timed out') ||
+               online.startsWith('An unexpected error')) {
+      // Temporary error - show error but also fallback
+      reply = '⚠️ Gemini connection issue. Check your internet.\n\nFallback: ${_hintEngine.answerFor(stageId, userText)}';
+      print('⚠️ Gemini timeout/error, using fallback');
+    } else if (online.startsWith('AI service quota exceeded')) {
+      // Quota exceeded
+      reply = '⚠️ Gemini API quota exceeded. Please check your API key limits.\n\nFallback: ${_hintEngine.answerFor(stageId, userText)}';
+      print('⚠️ Gemini quota exceeded, using fallback');
     } else {
+      // Success - use Gemini response
       reply = online;
+      print('✅ Using Gemini response');
     }
 
     // 4) hide typing indicator, append AURORA bubble
@@ -360,9 +389,8 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
                                 ),
                               ),
                               onSubmitted: (text) async {
-                                if (text.trim().isNotEmpty) {
+                                if (text.trim().isNotEmpty && !_isTyping) {
                                   await _sendToAurora(text.trim());
-                                  _questionController.clear();
                                 }
                               },
                             ),
@@ -371,24 +399,29 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
                           GestureDetector(
                             onTap: () async {
                               final text = _questionController.text.trim();
-                              if (text.isNotEmpty) {
+                              if (text.isNotEmpty && !_isTyping) {
                                 await _sendToAurora(text);
-                                _questionController.clear();
                               }
                             },
                             child: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF00E0FF).withOpacity(0.2),
+                                color: _isTyping
+                                    ? Colors.grey.withOpacity(0.1)
+                                    : const Color(0xFF00E0FF).withOpacity(0.2),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                  color: _isTyping
+                                      ? Colors.grey.withOpacity(0.3)
+                                      : const Color(0xFF00E0FF).withOpacity(0.5),
                                   width: 1,
                                 ),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.send,
-                                color: Color(0xFF00E0FF),
+                                color: _isTyping
+                                    ? Colors.grey.withOpacity(0.5)
+                                    : const Color(0xFF00E0FF),
                                 size: 20,
                               ),
                             ),

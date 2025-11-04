@@ -16,9 +16,12 @@ class ArHotspotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final maxCardHeight = (screenHeight * 0.35).clamp(200.0, 280.0);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      constraints: const BoxConstraints(maxHeight: 250), // Limit height to prevent overflow
+      constraints: BoxConstraints(maxHeight: maxCardHeight),
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.85),
         borderRadius: BorderRadius.circular(16),
@@ -34,7 +37,9 @@ class ArHotspotCard extends StatelessWidget {
           ),
         ],
       ),
+      clipBehavior: Clip.hardEdge,
       child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

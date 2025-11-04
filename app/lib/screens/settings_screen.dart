@@ -13,10 +13,10 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _showHudOverlay = true;
-  bool _lowGraphicsMode = false;
   bool _useOnlineAI = false;
-  
+  final TextEditingController _apiKeyController = TextEditingController();
+  bool _showApiKey = false;
+
   @override
   void initState() {
     super.initState();
@@ -24,8 +24,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _vibrationOnImpact = SettingsStore.enableHaptics;
       _sfxAudio = SettingsStore.enableSfx;
+      _apiKeyController.text = SettingsStore.geminiApiKey;
     });
     _loadOnlineAISetting();
+  }
+
+  @override
+  void dispose() {
+    _apiKeyController.dispose();
+    super.dispose();
   }
   
   Future<void> _loadOnlineAISetting() async {
@@ -198,31 +205,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            // Show HUD Overlay
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Show HUD Overlay',
-                                  style: TextStyle(
-                                    fontFamily: 'Orbitron',
-                                    fontSize: 13,
-                                    color: Colors.white70,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                                Switch(
-                                  value: _showHudOverlay,
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _showHudOverlay = value;
-                                    });
-                                  },
-                                  activeColor: const Color(0xFF00E0FF),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
                             // Vibration on Impact
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -348,7 +330,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                       const SizedBox(height: 16),
 
-                      // Section B: Visual
+                      // Section: AI Configuration (Gemini API Key)
                       Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         padding: const EdgeInsets.all(16),
@@ -371,7 +353,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Visual',
+                              'AI Configuration',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 14,
@@ -381,95 +363,125 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            // Low Graphics Mode
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Low Graphics Mode',
-                                        style: TextStyle(
-                                          fontFamily: 'Orbitron',
-                                          fontSize: 13,
-                                          color: Colors.white70,
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Better battery, less glow',
-                                        style: TextStyle(
-                                          fontFamily: 'Orbitron',
-                                          fontSize: 11,
-                                          color: Colors.white.withOpacity(0.5),
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                    ],
+                            Text(
+                              'Gemini API Key',
+                              style: TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 13,
+                                color: Colors.white70,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _apiKeyController,
+                              obscureText: !_showApiKey,
+                              style: const TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 12,
+                                color: Colors.white,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Enter your Gemini API key',
+                                hintStyle: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 11,
+                                  color: Colors.white.withOpacity(0.3),
+                                ),
+                                filled: true,
+                                fillColor: Colors.black.withOpacity(0.3),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(
+                                    color: const Color(0xFF00E0FF).withOpacity(0.3),
                                   ),
                                 ),
-                                Switch(
-                                  value: _lowGraphicsMode,
-                                  onChanged: (value) {
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(
+                                    color: const Color(0xFF00E0FF).withOpacity(0.3),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFF00E0FF),
+                                    width: 2,
+                                  ),
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _showApiKey ? Icons.visibility_off : Icons.visibility,
+                                    color: const Color(0xFF00E0FF),
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
                                     setState(() {
-                                      _lowGraphicsMode = value;
+                                      _showApiKey = !_showApiKey;
                                     });
                                   },
-                                  activeColor: const Color(0xFF00E0FF),
                                 ),
-                              ],
+                              ),
                             ),
-                            const SizedBox(height: 16),
-                            // Color Theme
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Color Theme',
-                                  style: TextStyle(
-                                    fontFamily: 'Orbitron',
-                                    fontSize: 13,
-                                    color: Colors.white70,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0x2200E0FF),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: const Color(
-                                        0xFF00E0FF,
-                                      ).withOpacity(0.5),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () async {
+                                  final key = _apiKeyController.text.trim();
+                                  await SettingsStore.setGeminiApiKey(key);
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          key.isEmpty
+                                              ? 'API key cleared. Using default key.'
+                                              : 'API key saved successfully!',
+                                          style: const TextStyle(fontFamily: 'Orbitron'),
+                                        ),
+                                        backgroundColor: const Color(0xFF00E0FF),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF00E0FF).withOpacity(0.2),
+                                  foregroundColor: const Color(0xFF00E0FF),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: const BorderSide(
+                                      color: Color(0xFF00E0FF),
                                       width: 1,
                                     ),
                                   ),
-                                  child: const Text(
-                                    'AURORA',
-                                    style: TextStyle(
-                                      fontFamily: 'Orbitron',
-                                      fontSize: 11,
-                                      color: Color(0xFF00E0FF),
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 1,
-                                    ),
+                                ),
+                                child: const Text(
+                                  'Save API Key',
+                                  style: TextStyle(
+                                    fontFamily: 'Orbitron',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 1,
                                   ),
                                 ),
-                              ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Get your free API key from ai.google.dev',
+                              style: TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontSize: 10,
+                                color: Colors.white.withOpacity(0.5),
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ],
                         ),
                       ),
 
-                      const SizedBox(height: 16),
 
                       // Section C: Progress & Data
                       Container(

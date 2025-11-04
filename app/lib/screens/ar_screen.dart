@@ -8,6 +8,7 @@ import 'package:vector_math/vector_math_64.dart' as vector;
 import '../models/ar_hotspot.dart';
 import '../widgets/ar_hotspot_card.dart';
 import '../widgets/ar_control_sheet.dart';
+import '../services/sfx_service.dart';
 
 class ArScreen extends StatefulWidget {
   const ArScreen({super.key});
@@ -110,12 +111,13 @@ class _ArScreenState extends State<ArScreen> {
       const Duration(milliseconds: 500),
       (timer) {
         if (!_isScanning) return;
-        
+
         setState(() {
           _scanProgress += 10;
           if (_scanProgress >= 100 && !_planesDetected) {
             _planesDetected = true;
             _planeDetectionTimer?.cancel();
+            SFXService().successHaptic();
           }
         });
       },
@@ -180,11 +182,13 @@ class _ArScreenState extends State<ArScreen> {
       ),
       type: HotspotType.waypoint,
     );
-    
+
     setState(() {
       _hotspots.add(newHotspot);
     });
-    
+
+    SFXService().mediumHaptic();
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Waypoint added at current position'),
@@ -196,10 +200,12 @@ class _ArScreenState extends State<ArScreen> {
   }
 
   void _toggleScanning() {
+    SFXService().lightHaptic();
+
     setState(() {
       _isScanning = !_isScanning;
     });
-    
+
     if (_isScanning && !_planesDetected) {
       _scanProgress = 0;
       _startPlaneDetection();
@@ -209,15 +215,17 @@ class _ArScreenState extends State<ArScreen> {
   }
 
   void _resetPlanes() {
+    SFXService().mediumHaptic();
+
     setState(() {
       _planesDetected = false;
       _selectedHotspot = null;
       _scanProgress = 0;
       _isScanning = true;
     });
-    
+
     _startPlaneDetection();
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('AR environment reset'),
@@ -247,11 +255,9 @@ class _ArScreenState extends State<ArScreen> {
 
   Widget _buildHotspotOverlay() {
     if (!_planesDetected || !_isCameraInitialized) return const SizedBox();
-    
+
     return Stack(
-      children: _hotspots.asMap().entries.map((entry) {
-        final index = entry.key;
-        final hotspot = entry.value;
+      children: _hotspots.map((hotspot) {
         
         // Calculate position based on device orientation and hotspot position
         final screenWidth = MediaQuery.of(context).size.width;
@@ -266,6 +272,7 @@ class _ArScreenState extends State<ArScreen> {
           top: y.clamp(150, screenHeight - 350),
           child: GestureDetector(
             onTap: () {
+              SFXService().lightHaptic();
               setState(() {
                 _selectedHotspot = hotspot;
               });
@@ -531,23 +538,30 @@ class _ArScreenState extends State<ArScreen> {
           // Selected hotspot card
           if (_selectedHotspot != null)
             Positioned(
-              bottom: 300,
+              bottom: 280,
               left: 8,
               right: 8,
-              top: 100, // Add top constraint to prevent overflow
-              child: ArHotspotCard(
-                hotspot: _selectedHotspot!,
-                onClose: () => setState(() => _selectedHotspot = null),
-                onNavigate: () {
-                  // Navigate to hotspot functionality
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Navigating to ${_selectedHotspot!.title}'),
-                      backgroundColor: Colors.cyanAccent.withOpacity(0.9),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
+              top: 120,
+              child: Align(
+                alignment: Alignment.center,
+                child: ArHotspotCard(
+                  hotspot: _selectedHotspot!,
+                  onClose: () {
+                    SFXService().lightHaptic();
+                    setState(() => _selectedHotspot = null);
+                  },
+                  onNavigate: () {
+                    SFXService().mediumHaptic();
+                    // Navigate to hotspot functionality
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Navigating to ${_selectedHotspot!.title}'),
+                        backgroundColor: Colors.cyanAccent.withOpacity(0.9),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           

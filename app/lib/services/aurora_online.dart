@@ -1,28 +1,42 @@
 import 'dart:async';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'firestore_service.dart';
+import 'settings_store.dart';
 
 /// AURORA AI powered by Google Gemini
 /// Uses the configured API key to provide intelligent responses
 class AuroraOnline {
-  // Gemini API Key (configured in Firebase project)
-  static const _apiKey = String.fromEnvironment(
-    'GEMINI_API_KEY',
-    defaultValue: 'AIzaSyANMBQd1GV7lqe5kmzZhRMuGtmy7QPAqmY',
-  );
+  // Default Gemini API Key (user's key)
+  static const _defaultApiKey = 'AIzaSyBnoMDZKPX_LcT-trrdEqPKI0q-r4N4BnU';
 
   static GenerativeModel? _model;
-  
+  static String? _lastApiKey;
+
   // Loading state callback
   static Function(bool)? onLoadingChanged;
+
+  /// Get the active API key (user's key from settings or default)
+  static String get _apiKey {
+    final userKey = SettingsStore.geminiApiKey;
+    return (userKey.isNotEmpty) ? userKey : _defaultApiKey;
+  }
 
   static bool get isConfigured => _apiKey.isNotEmpty;
 
   static GenerativeModel _ensureModel() {
-    // Use Gemini 1.5 Flash for fast responses
+    // Reset model if API key has changed
+    final currentKey = _apiKey;
+    if (_lastApiKey != null && _lastApiKey != currentKey) {
+      print('🔄 API key changed, resetting model...');
+      _model = null;
+    }
+    _lastApiKey = currentKey;
+
+    // Use Gemini 2.5 Flash - fast and widely available
+    // Verified to work with the configured API key
     _model ??= GenerativeModel(
-      model: 'gemini-1.5-flash',
-      apiKey: _apiKey,
+      model: 'gemini-2.5-flash',
+      apiKey: currentKey,
       systemInstruction: Content.system(
         'You are AURORA, an advanced AI training assistant for the UAE Deep Space Training Program. '
         'You help cadets learn lunar landing techniques, physics, and piloting skills. '
@@ -41,16 +55,20 @@ class AuroraOnline {
     required String userText,
     bool saveToHistory = true,
   }) async {
+    print('🔑 Current API key: ${_apiKey.substring(0, 20)}... (${_apiKey.length} chars)');
+
     if (!isConfigured) {
+      print('❌ API key not configured');
       return 'AI not configured. Please check your setup.';
     }
-    
+
     // Notify loading started
     if (onLoadingChanged != null) {
       onLoadingChanged!(true);
     }
-    
+
     final model = _ensureModel();
+    print('✅ Model initialized with API key');
     
     try {
       print('🤖 Sending request to Gemini AI...');
@@ -93,9 +111,12 @@ class AuroraOnline {
     } on GenerativeAIException catch (e) {
       print('❌ Gemini AI error: ${e.message}');
       if (e.message.contains('API key')) {
-        return 'AI configuration error. Please check your API key.';
-      } else if (e.message.contains('quota')) {
-        return 'AI service quota exceeded. Please try again later.';
+        return 'AI configuration error. Please check your API key in Settings.';
+      } else if (e.message.contains('quota') || e.message.contains('RESOURCE_EXHAUSTED')) {
+        return 'AI service quota exceeded. Please try again later or check your API key limits.';
+      } else if (e.message.contains('not found') || e.message.contains('not supported')) {
+        return 'AI error: Model not available. Your API key may not have access to gemini-pro. '
+               'Please verify your API key at ai.google.dev or try a different key.';
       } else {
         return 'AI error: ${e.message}';
       }

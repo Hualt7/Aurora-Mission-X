@@ -22,10 +22,13 @@ class SFXService {
 
   /// Initialize audio system (call this once at app startup)
   Future<void> initialize() async {
-    if (_initialized) return;
-    
+    if (_initialized) {
+      print('ℹ️ SFX Service already initialized');
+      return;
+    }
+
     print('🎵 Starting SFX Service initialization...');
-    
+
     // Disable audio on web due to format compatibility issues
     if (kIsWeb) {
       print('ℹ️ Audio disabled on web platform (use mobile for full experience)');
@@ -33,20 +36,10 @@ class SFXService {
       _initialized = true;
       return;
     }
-    
+
     try {
-      print('🎵 Pre-caching audio files...');
-      // Pre-cache audio files for faster playback
-      await FlameAudio.audioCache.loadAll([
-        _crashFile,
-        _engineFile,
-        _touchdownFile,
-      ]);
-      _initialized = true;
-      _audioAvailable = true;
-      print('✅ SFX Service initialized successfully');
-      
-      // Configure fallback player for reliable short SFX on Android
+      // Configure global audio context FIRST before loading any audio
+      print('🎵 Configuring audio context...');
       try {
         await AudioPlayer.global.setAudioContext(
           AudioContext(
@@ -65,14 +58,34 @@ class SFXService {
             ),
           ),
         );
-      } catch (_) {}
+        print('✅ Audio context configured');
+      } catch (e) {
+        print('⚠️ Audio context setup warning: $e');
+      }
+
+      // Configure fallback player for reliable short SFX
+      print('🎵 Setting up fallback player...');
       await _fallbackPlayer.setPlayerMode(PlayerMode.lowLatency);
       await _fallbackPlayer.setReleaseMode(ReleaseMode.stop);
       await _fallbackPlayer.setVolume(1.0);
       print('✅ Fallback audio player ready');
+
+      // Pre-cache audio files for faster playback
+      print('🎵 Pre-caching audio files...');
+      await FlameAudio.audioCache.loadAll([
+        _crashFile,
+        _engineFile,
+        _touchdownFile,
+      ]);
+      print('✅ Audio files pre-cached');
+
+      _initialized = true;
+      _audioAvailable = true;
+      print('✅ SFX Service initialized successfully');
     } catch (e) {
       print('⚠️ Error initializing SFX Service: $e');
-      // Keep fallback available
+      print('   Stack trace: ${StackTrace.current}');
+      // Keep fallback available even if initialization fails
       _audioAvailable = true;
       _initialized = true;
     }
