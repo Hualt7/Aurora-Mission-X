@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:vibration/vibration.dart';
+import 'dart:io';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../services/settings_store.dart';
 import '../services/settings_service.dart';
 import '../services/progression_store.dart';
@@ -13,6 +16,12 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  bool _vibrationOnImpact = true;
+  bool _sfxAudio = true;
+  String _deviceName = 'Loading...';
+  String _deviceModel = 'Loading...';
+  String _appVersion = 'Loading...';
+
   @override
   void initState() {
     super.initState();
@@ -21,10 +30,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _vibrationOnImpact = SettingsStore.enableHaptics;
       _sfxAudio = SettingsStore.enableSfx;
     });
+    _loadDeviceInfo();
   }
-  
-  bool _vibrationOnImpact = true;
-  bool _sfxAudio = true;
+
+  Future<void> _loadDeviceInfo() async {
+    try {
+      final deviceInfo = DeviceInfoPlugin();
+      final packageInfo = await PackageInfo.fromPlatform();
+
+      if (Platform.isAndroid) {
+        final androidInfo = await deviceInfo.androidInfo;
+        setState(() {
+          _deviceName = '${androidInfo.manufacturer} ${androidInfo.model}';
+          _deviceModel = 'Android ${androidInfo.version.release} (SDK ${androidInfo.version.sdkInt})';
+          _appVersion = 'v${packageInfo.version} (${packageInfo.buildNumber})';
+        });
+      } else if (Platform.isIOS) {
+        final iosInfo = await deviceInfo.iosInfo;
+        setState(() {
+          _deviceName = '${iosInfo.name}';
+          _deviceModel = '${iosInfo.systemName} ${iosInfo.systemVersion}';
+          _appVersion = 'v${packageInfo.version} (${packageInfo.buildNumber})';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _deviceName = 'Unknown Device';
+        _deviceModel = 'Unknown OS';
+        _appVersion = 'v0.1.0';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -434,9 +470,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
-                              'Device: Android Training Unit',
-                              style: TextStyle(
+                            Text(
+                              'Device: $_deviceName',
+                              style: const TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 12,
                                 color: Colors.white70,
@@ -444,9 +480,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Build: Prototype Alpha',
-                              style: TextStyle(
+                            Text(
+                              'OS: $_deviceModel',
+                              style: const TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 12,
                                 color: Colors.white70,
@@ -454,9 +490,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Version: 0.1.0',
-                              style: TextStyle(
+                            Text(
+                              'App Version: $_appVersion',
+                              style: const TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 12,
                                 color: Colors.white70,
