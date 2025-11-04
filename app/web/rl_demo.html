@@ -270,6 +270,12 @@
                 </div>
 
                 <div class="stat-item">
+                    <div class="stat-label">AI Mode</div>
+                    <div class="stat-value" id="aiMode" style="font-size: 1.3em; color: #ff9500;">🔍 EXPLORING</div>
+                    <div class="stat-label" style="margin-top: 8px; font-size: 0.85em;">Exploration Rate: <span id="epsilon" style="color: #00ff88; font-weight: bold;">100</span>%</div>
+                </div>
+
+                <div class="stat-item">
                     <div class="stat-label">Learning Progress</div>
                     <div class="progress-bar">
                         <div class="progress-fill" id="learningProgress" style="width: 0%"></div>
@@ -339,11 +345,11 @@
         let isPaused = false;
         let rewardHistory = [];
         let qTable = {}; // Simple Q-learning table
-        let epsilon = 1.0; // Exploration rate
-        const epsilonDecay = 0.995;
-        const epsilonMin = 0.01;
-        const learningRate = 0.1;
-        const discountFactor = 0.99;
+        let epsilon = 1.0; // Exploration rate (100% random at start)
+        const epsilonDecay = 0.98; // FASTER learning - decays quicker
+        const epsilonMin = 0.05; // Min 5% exploration
+        const learningRate = 0.3; // HIGHER = learns faster from mistakes
+        const discountFactor = 0.95; // Faster convergence
 
         // Lander class
         class Lander {
@@ -658,11 +664,28 @@
             const successRate = totalAttempts > 0 ? (successfulLandings / totalAttempts * 100) : 0;
             document.getElementById('successRate').style.width = successRate + '%';
             
-            const avgReward = rewardHistory.length > 0 
-                ? rewardHistory.reduce((a, b) => a + b, 0) / rewardHistory.length 
+            const avgReward = rewardHistory.length > 0
+                ? rewardHistory.reduce((a, b) => a + b, 0) / rewardHistory.length
                 : 0;
             document.getElementById('avgReward').textContent = avgReward.toFixed(1);
-            
+
+            // Update epsilon display
+            const epsilonPercent = (epsilon * 100).toFixed(0);
+            document.getElementById('epsilon').textContent = epsilonPercent;
+
+            // Update AI mode (exploring vs exploiting)
+            const aiModeEl = document.getElementById('aiMode');
+            if (epsilon > 0.5) {
+                aiModeEl.innerHTML = '🔍 EXPLORING';
+                aiModeEl.style.color = '#ff9500';
+            } else if (epsilon > 0.2) {
+                aiModeEl.innerHTML = '🎯 LEARNING';
+                aiModeEl.style.color = '#00d4ff';
+            } else {
+                aiModeEl.innerHTML = '🧠 MASTERING';
+                aiModeEl.style.color = '#00ff88';
+            }
+
             // Learning progress based on epsilon decay
             const learningProgress = ((1.0 - epsilon) / (1.0 - epsilonMin)) * 100;
             document.getElementById('learningProgress').style.width = Math.min(100, learningProgress) + '%';
