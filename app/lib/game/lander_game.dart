@@ -9,6 +9,7 @@ import '../models/mission_config.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
 import '../services/progression_store.dart';
+import '../services/sfx_service.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
 import 'thruster.dart';
@@ -1106,6 +1107,17 @@ class LanderGame extends FlameGame {
     final titleNow = title;
     playerLandedSafe = (titleNow == "LANDED SAFE ✅" || titleNow == "LANDED OFF TARGET 🟡");
     playerCrashed = (titleNow == "CRASHED ❌" || titleNow == "HIT HAZARD ❌");
+
+    // Play sound effects and haptics based on outcome
+    if (!isDemoPlaying) {
+      if (titleNow == "HIT HAZARD ❌") {
+        SFXService().onHazardHit();
+      } else if (playerCrashed) {
+        SFXService().onCrash();
+      } else if (playerLandedSafe) {
+        SFXService().onLanding();
+      }
+    }
 
     // Freeze motion
     velocity = Vector2.zero();

@@ -1,6 +1,7 @@
 // lib/widgets/aurora_button.dart
 import 'package:flutter/material.dart';
 import '../theme/aurora_theme.dart';
+import '../services/sfx_service.dart';
 
 enum AuroraButtonStyle { filled, outline, disabled }
 
@@ -64,7 +65,10 @@ class _AuroraButtonState extends State<AuroraButton>
     );
 
     return GestureDetector(
-      onTapDown: isDisabled ? null : (_) => setState(() => _pressed = true),
+      onTapDown: isDisabled ? null : (_) {
+        setState(() => _pressed = true);
+        SFXService().lightHaptic(); // Add haptic feedback on press
+      },
       onTapUp: isDisabled ? null : (_) {
         setState(() => _pressed = false);
         widget.onTap();
@@ -74,7 +78,8 @@ class _AuroraButtonState extends State<AuroraButton>
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,
         scale: _pressed ? 0.96 : 1.0,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
           padding: widget.padding,
           decoration: decoration,
           child: Text(

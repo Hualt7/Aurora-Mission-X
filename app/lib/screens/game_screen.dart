@@ -142,9 +142,11 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         // Player status
                         Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Text(
                               'YOU',
@@ -178,21 +180,22 @@ class _GameScreenState extends State<GameScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(width: 24),
+                        const SizedBox(width: 20),
                         // VS label
                         const Text(
                           'VS',
                           style: TextStyle(
                             fontFamily: 'Orbitron',
-                            fontSize: 16,
+                            fontSize: 14,
                             color: Color(0xFF00E0FF),
                             fontWeight: FontWeight.w700,
                             letterSpacing: 2,
                           ),
                         ),
-                        const SizedBox(width: 24),
+                        const SizedBox(width: 20),
                         // AI status
                         Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Text(
                               'AI',
