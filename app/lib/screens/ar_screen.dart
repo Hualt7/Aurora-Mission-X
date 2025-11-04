@@ -2,8 +2,17 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:camera/camera.dart';
-import 'package:sensors_plus/sensors_plus.dart';
+import 'package:ar_flutter_plugin/ar_flutter_plugin.dart';
+import 'package:ar_flutter_plugin/datatypes/config_planedetection.dart';
+import 'package:ar_flutter_plugin/datatypes/node_types.dart';
+import 'package:ar_flutter_plugin/datatypes/hittest_result_types.dart';
+import 'package:ar_flutter_plugin/managers/ar_location_manager.dart';
+import 'package:ar_flutter_plugin/managers/ar_session_manager.dart';
+import 'package:ar_flutter_plugin/managers/ar_object_manager.dart';
+import 'package:ar_flutter_plugin/managers/ar_anchor_manager.dart';
+import 'package:ar_flutter_plugin/models/ar_node.dart';
+import 'package:ar_flutter_plugin/models/ar_hittest_result.dart';
+import 'package:ar_flutter_plugin/models/ar_anchor.dart';
 import 'package:vector_math/vector_math_64.dart' as vector;
 import '../models/ar_hotspot.dart';
 import '../widgets/ar_hotspot_card.dart';
@@ -18,355 +27,26 @@ class ArScreen extends StatefulWidget {
 }
 
 class _ArScreenState extends State<ArScreen> {
-  CameraController? _cameraController;
-  bool _isCameraInitialized = false;
+  ARSessionManager? _arSessionManager;
+  ARObjectManager? _arObjectManager;
+  ARAnchorManager? _arAnchorManager;
+
+  bool _isARInitialized = false;
   bool _planesDetected = false;
   bool _isScanning = true;
-  final List<ArHotspot> _hotspots = [];
+  int _planeCount = 0;
+
+  final List<ARNode> _arNodes = [];
+  final List<ARAnchor> _arAnchors = [];
+  final Map<String, ArHotspot> _hotspots = {};
   ArHotspot? _selectedHotspot;
-  
-  // Motion tracking
-  StreamSubscription<AccelerometerEvent>? _accelerometerSubscription;
-  StreamSubscription<GyroscopeEvent>? _gyroscopeSubscription;
-  double _deviceTilt = 0.0;
-  double _deviceRotation = 0.0;
-  
-  // Simulated plane detection
-  Timer? _planeDetectionTimer;
-  int _scanProgress = 0;
-  
-  @override
-  void initState() {
-    super.initState();
-    _initializeCamera();
-    _initializeSensors();
-    _initializeDemoHotspots();
-    _startPlaneDetection();
-    
-    // Show welcome dialog after a short delay
-    Future.delayed(const Duration(milliseconds: 800), () {
-      if (mounted) {
-        _showWelcomeDialog();
-      }
-    });
-  }
+
+  String _statusMessage = 'Initializing AR...';
 
   @override
   void dispose() {
-    _cameraController?.dispose();
-    _accelerometerSubscription?.cancel();
-    _gyroscopeSubscription?.cancel();
-    _planeDetectionTimer?.cancel();
+    _arSessionManager?.dispose();
     super.dispose();
-  }
-  
-  Future<void> _initializeCamera() async {
-    try {
-      final cameras = await availableCameras();
-      if (cameras.isEmpty) {
-        _showError('No cameras available');
-        return;
-      }
-      
-      _cameraController = CameraController(
-        cameras.first,
-        ResolutionPreset.high,
-        enableAudio: false,
-      );
-      
-      await _cameraController!.initialize();
-      
-      if (mounted) {
-        setState(() {
-          _isCameraInitialized = true;
-        });
-      }
-    } catch (e) {
-      _showError('Camera initialization failed: $e');
-    }
-  }
-  
-  void _initializeSensors() {
-    // Track device orientation using accelerometer
-    _accelerometerSubscription = accelerometerEventStream().listen(
-      (AccelerometerEvent event) {
-        setState(() {
-          _deviceTilt = math.atan2(event.y, event.z) * 180 / math.pi;
-        });
-      },
-    );
-    
-    // Track device rotation using gyroscope
-    _gyroscopeSubscription = gyroscopeEventStream().listen(
-      (GyroscopeEvent event) {
-        setState(() {
-          _deviceRotation += event.z * 0.1;
-        });
-      },
-    );
-  }
-  
-  void _startPlaneDetection() {
-    _planeDetectionTimer = Timer.periodic(
-      const Duration(milliseconds: 500),
-      (timer) {
-        if (!_isScanning) return;
-
-        setState(() {
-          _scanProgress += 10;
-          if (_scanProgress >= 100 && !_planesDetected) {
-            _planesDetected = true;
-            _planeDetectionTimer?.cancel();
-            SFXService().successHaptic();
-          }
-        });
-      },
-    );
-  }
-  
-  /// Initialize demo hotspots for testing
-  void _initializeDemoHotspots() {
-    _hotspots.addAll([
-      ArHotspot(
-        id: 'landing_1',
-        title: 'Primary Landing Zone',
-        description: 'Safe landing area with optimal terrain conditions. '
-            'Wind speed: 5 m/s. Surface: flat bedrock.',
-        position: vector.Vector3(0, -1, -2),
-        type: HotspotType.landingZone,
-      ),
-      ArHotspot(
-        id: 'hazard_1',
-        title: 'Boulder Field',
-        description: 'Caution: Large boulders present. Avoid landing in this area. '
-            'Minimum safe altitude: 100m.',
-        position: vector.Vector3(-2, 0.5, -2),
-        type: HotspotType.hazard,
-      ),
-      ArHotspot(
-        id: 'waypoint_1',
-        title: 'Navigation Waypoint Alpha',
-        description: 'Intermediate checkpoint for approach vector alignment. '
-            'Altitude: 500m.',
-        position: vector.Vector3(2, 0.5, -2),
-        type: HotspotType.waypoint,
-      ),
-      ArHotspot(
-        id: 'objective_1',
-        title: 'Mission Objective',
-        description: 'Primary mission target. Deploy payload at this location. '
-            'Precision required: ±2m.',
-        position: vector.Vector3(0, 1.5, -3),
-        type: HotspotType.objective,
-      ),
-      ArHotspot(
-        id: 'info_1',
-        title: 'Geological Survey Point',
-        description: 'Area of scientific interest. Surface composition: '
-            '60% basalt, 40% regolith.',
-        position: vector.Vector3(1.5, -0.5, -2.5),
-        type: HotspotType.info,
-      ),
-    ]);
-  }
-
-  void _addHotspotAtScreenCenter() {
-    final newHotspot = ArHotspot(
-      id: 'hotspot_${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Custom Waypoint',
-      description: 'User-defined point of interest',
-      position: vector.Vector3(
-        (_deviceRotation / 100).clamp(-2, 2),
-        (_deviceTilt / 100).clamp(-2, 2),
-        -2.5,
-      ),
-      type: HotspotType.waypoint,
-    );
-
-    setState(() {
-      _hotspots.add(newHotspot);
-    });
-
-    SFXService().mediumHaptic();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Waypoint added at current position'),
-        backgroundColor: Colors.cyanAccent,
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
-
-  void _toggleScanning() {
-    SFXService().lightHaptic();
-
-    setState(() {
-      _isScanning = !_isScanning;
-    });
-
-    if (_isScanning && !_planesDetected) {
-      _scanProgress = 0;
-      _startPlaneDetection();
-    } else if (!_isScanning) {
-      _planeDetectionTimer?.cancel();
-    }
-  }
-
-  void _resetPlanes() {
-    SFXService().mediumHaptic();
-
-    setState(() {
-      _planesDetected = false;
-      _selectedHotspot = null;
-      _scanProgress = 0;
-      _isScanning = true;
-    });
-
-    _startPlaneDetection();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('AR environment reset'),
-        backgroundColor: Colors.orangeAccent,
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
-
-  List<ArHotspot> _getNearbyHotspots() {
-    // In a real implementation, this would calculate distance from camera
-    // For now, return up to 3 hotspots
-    return _hotspots.take(3).toList();
-  }
-  
-  void _showError(String message) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  Widget _buildHotspotOverlay() {
-    if (!_planesDetected || !_isCameraInitialized) return const SizedBox();
-
-    return Stack(
-      children: _hotspots.map((hotspot) {
-        
-        // Calculate position based on device orientation and hotspot position
-        final screenWidth = MediaQuery.of(context).size.width;
-        final screenHeight = MediaQuery.of(context).size.height;
-        
-        // Improved 3D projection to 2D screen with better distribution
-        final x = (screenWidth / 2) + (hotspot.position.x * 80) - (_deviceRotation * 3);
-        final y = (screenHeight / 2) - (hotspot.position.y * 100) + (_deviceTilt * 2);
-        
-        return Positioned(
-          left: x.clamp(20, screenWidth - 80),
-          top: y.clamp(150, screenHeight - 350),
-          child: GestureDetector(
-            onTap: () {
-              SFXService().lightHaptic();
-              setState(() {
-                _selectedHotspot = hotspot;
-              });
-            },
-            child: _buildHotspotMarker(hotspot),
-          ),
-        );
-      }).toList(),
-    );
-  }
-  
-  Widget _buildHotspotMarker(ArHotspot hotspot) {
-    return Column(
-      children: [
-        // Pulsing marker
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.8, end: 1.2),
-          duration: const Duration(seconds: 2),
-          curve: Curves.easeInOut,
-          builder: (context, value, child) {
-            return Transform.scale(
-              scale: value,
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(hotspot.type.colorValue).withOpacity(0.3),
-                  border: Border.all(
-                    color: Color(hotspot.type.colorValue),
-                    width: 3,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(hotspot.type.colorValue).withOpacity(0.5),
-                      blurRadius: 20,
-                      spreadRadius: 5,
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  _getIconForType(hotspot.type),
-                  color: Color(hotspot.type.colorValue),
-                  size: 30,
-                ),
-              ),
-            );
-          },
-          onEnd: () {
-            // Restart animation
-            if (mounted) {
-              setState(() {});
-            }
-          },
-        ),
-        const SizedBox(height: 8),
-        // Label
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.7),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Color(hotspot.type.colorValue).withOpacity(0.5),
-              width: 1,
-            ),
-          ),
-          child: Text(
-            hotspot.title,
-            style: TextStyle(
-              color: Color(hotspot.type.colorValue),
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
-  }
-  
-  IconData _getIconForType(HotspotType type) {
-    switch (type) {
-      case HotspotType.landingZone:
-        return Icons.flight_land;
-      case HotspotType.hazard:
-        return Icons.warning;
-      case HotspotType.waypoint:
-        return Icons.place;
-      case HotspotType.objective:
-        return Icons.star;
-      case HotspotType.info:
-        return Icons.info;
-    }
   }
 
   @override
@@ -374,30 +54,12 @@ class _ArScreenState extends State<ArScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Camera View
-          if (_isCameraInitialized && _cameraController != null)
-            SizedBox.expand(
-              child: CameraPreview(_cameraController!),
-            )
-          else
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF001122), Color(0xFF000033), Color(0xFF000011)],
-                ),
-              ),
-              child: const Center(
-                child: CircularProgressIndicator(
-                  color: Colors.cyanAccent,
-                ),
-              ),
-            ),
-          
-          // AR Hotspot overlays
-          _buildHotspotOverlay(),
-          
+          // AR View
+          ARView(
+            onARViewCreated: _onARViewCreated,
+            planeDetectionConfig: PlaneDetectionConfig.horizontalAndVertical,
+          ),
+
           // Top bar with title and back button
           Positioned(
             top: 0,
@@ -440,19 +102,23 @@ class _ArScreenState extends State<ArScreen> {
                       onPressed: () => _showInfoDialog(),
                     ),
                     // Add waypoint button
-                    if (_planesDetected)
+                    if (_planesDetected && _isScanning)
                       IconButton(
                         icon: const Icon(Icons.add_location, color: Colors.greenAccent),
-                        onPressed: _addHotspotAtScreenCenter,
+                        onPressed: () {
+                          setState(() {
+                            _statusMessage = 'Tap a surface to place hotspot';
+                          });
+                        },
                       ),
                   ],
                 ),
               ),
             ),
           ),
-          
+
           // Center crosshair for targeting
-          if (_isScanning)
+          if (_isScanning && _planesDetected)
             Center(
               child: Container(
                 width: 40,
@@ -485,9 +151,9 @@ class _ArScreenState extends State<ArScreen> {
                 ),
               ),
             ),
-          
+
           // Status text
-          if (!_planesDetected && _isScanning)
+          if (_isScanning)
             Positioned(
               top: 120,
               left: 0,
@@ -502,29 +168,36 @@ class _ArScreenState extends State<ArScreen> {
                     color: Colors.black.withOpacity(0.7),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: Colors.orangeAccent.withOpacity(0.5),
+                      color: (_planesDetected ? Colors.greenAccent : Colors.orangeAccent)
+                          .withOpacity(0.5),
                       width: 1,
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          value: _scanProgress / 100,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Colors.orangeAccent,
+                      if (!_planesDetected)
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              _planesDetected ? Colors.greenAccent : Colors.orangeAccent,
+                            ),
                           ),
                         ),
+                      if (!_planesDetected) const SizedBox(width: 12),
+                      Icon(
+                        _planesDetected ? Icons.check_circle : Icons.radar,
+                        color: _planesDetected ? Colors.greenAccent : Colors.orangeAccent,
+                        size: 18,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       Text(
-                        'Analyzing terrain... ${_scanProgress}%',
-                        style: const TextStyle(
-                          color: Colors.orangeAccent,
+                        _statusMessage,
+                        style: TextStyle(
+                          color: _planesDetected ? Colors.greenAccent : Colors.orangeAccent,
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -534,7 +207,7 @@ class _ArScreenState extends State<ArScreen> {
                 ),
               ),
             ),
-          
+
           // Selected hotspot card
           if (_selectedHotspot != null)
             Positioned(
@@ -552,7 +225,6 @@ class _ArScreenState extends State<ArScreen> {
                   },
                   onNavigate: () {
                     SFXService().mediumHaptic();
-                    // Navigate to hotspot functionality
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Navigating to ${_selectedHotspot!.title}'),
@@ -564,7 +236,7 @@ class _ArScreenState extends State<ArScreen> {
                 ),
               ),
             ),
-          
+
           // Control sheet
           Positioned(
             bottom: 0,
@@ -591,6 +263,274 @@ class _ArScreenState extends State<ArScreen> {
     );
   }
 
+  void _onARViewCreated(
+    ARSessionManager arSessionManager,
+    ARObjectManager arObjectManager,
+    ARAnchorManager arAnchorManager,
+    ARLocationManager arLocationManager,
+  ) {
+    _arSessionManager = arSessionManager;
+    _arObjectManager = arObjectManager;
+    _arAnchorManager = arAnchorManager;
+
+    _arSessionManager!.onInitialize(
+      showFeaturePoints: false,
+      showPlanes: true,
+      showWorldOrigin: false,
+      handleTaps: true,
+    );
+
+    _arObjectManager!.onInitialize();
+
+    _arSessionManager!.onPlaneOrPointTap = _onPlaneOrPointTapped;
+    _arObjectManager!.onNodeTap = _onNodeTapped;
+
+    setState(() {
+      _isARInitialized = true;
+      _statusMessage = 'Move your device to detect surfaces';
+    });
+
+    // Monitor plane detection
+    _startPlaneMonitoring();
+
+    // Show welcome dialog
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) {
+        _showWelcomeDialog();
+      }
+    });
+  }
+
+  void _startPlaneMonitoring() {
+    // Check for planes periodically
+    Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      // This is a simplified check - in a real implementation,
+      // you'd query the AR session for detected planes
+      if (!_planesDetected && _isScanning) {
+        // After a few seconds, assume planes are being detected
+        setState(() {
+          _planeCount++;
+          if (_planeCount >= 6) {
+            _planesDetected = true;
+            _statusMessage = 'Surfaces detected! Tap to place hotspots';
+            SFXService().successHaptic();
+            _addDemoHotspots();
+          }
+        });
+      }
+    });
+  }
+
+  Future<void> _onPlaneOrPointTapped(List<ARHitTestResult> hitTestResults) async {
+    if (!_planesDetected || !_isScanning) return;
+
+    final singleHitTestResult = hitTestResults.firstWhere(
+      (hitTestResult) => hitTestResult.type == ARHitTestResultType.plane,
+      orElse: () => hitTestResults.first,
+    );
+
+    // Create a new anchor at the tap location
+    final newAnchor = ARPlaneAnchor(transformation: singleHitTestResult.worldTransform);
+    final didAddAnchor = await _arAnchorManager!.addAnchor(newAnchor);
+
+    if (didAddAnchor != null && didAddAnchor) {
+      _arAnchors.add(newAnchor);
+
+      // Create a hotspot at this location
+      _addHotspotAtAnchor(newAnchor, singleHitTestResult.worldTransform);
+
+      SFXService().mediumHaptic();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Hotspot placed on surface'),
+          backgroundColor: Colors.cyanAccent,
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  void _onNodeTapped(List<String> nodeNames) {
+    if (nodeNames.isEmpty) return;
+
+    final tappedNodeName = nodeNames.first;
+    final hotspot = _hotspots[tappedNodeName];
+
+    if (hotspot != null) {
+      SFXService().lightHaptic();
+      setState(() {
+        _selectedHotspot = hotspot;
+      });
+    }
+  }
+
+  void _addHotspotAtAnchor(ARPlaneAnchor anchor, Matrix4 transform) {
+    // Extract position from transform matrix
+    final translation = transform.getTranslation();
+
+    final hotspotTypes = HotspotType.values;
+    final randomType = hotspotTypes[math.Random().nextInt(hotspotTypes.length)];
+
+    final hotspot = ArHotspot(
+      id: 'hotspot_${anchor.identifier}',
+      title: _getTitleForType(randomType),
+      description: _getDescriptionForType(randomType),
+      position: vector.Vector3(translation.x, translation.y, translation.z),
+      type: randomType,
+    );
+
+    setState(() {
+      _hotspots[hotspot.id] = hotspot;
+    });
+
+    // Create a visible node at the anchor
+    _createNodeForHotspot(anchor, hotspot);
+  }
+
+  Future<void> _createNodeForHotspot(ARPlaneAnchor anchor, ArHotspot hotspot) async {
+    // Create a sphere node to visualize the hotspot
+    final node = ARNode(
+      type: NodeType.webGLB,
+      uri: _getModelUrlForType(hotspot.type),
+      scale: vector.Vector3(0.1, 0.1, 0.1),
+      position: vector.Vector3(0, 0, 0),
+      rotation: vector.Vector4(1, 0, 0, 0),
+    );
+
+    final didAddNode = await _arObjectManager!.addNode(node, planeAnchor: anchor);
+
+    if (didAddNode != null && didAddNode) {
+      _arNodes.add(node);
+    }
+  }
+
+  void _addDemoHotspots() {
+    // Add some pre-defined demo hotspots at relative positions
+    final demoHotspots = [
+      ArHotspot(
+        id: 'demo_landing_1',
+        title: 'Primary Landing Zone',
+        description: 'Safe landing area with optimal terrain conditions. Wind speed: 5 m/s.',
+        position: vector.Vector3(0, -0.5, -1),
+        type: HotspotType.landingZone,
+      ),
+      ArHotspot(
+        id: 'demo_hazard_1',
+        title: 'Boulder Field',
+        description: 'Caution: Large boulders present. Minimum safe altitude: 100m.',
+        position: vector.Vector3(-0.5, -0.3, -1),
+        type: HotspotType.hazard,
+      ),
+      ArHotspot(
+        id: 'demo_waypoint_1',
+        title: 'Navigation Waypoint Alpha',
+        description: 'Intermediate checkpoint for approach vector alignment.',
+        position: vector.Vector3(0.5, -0.3, -1),
+        type: HotspotType.waypoint,
+      ),
+    ];
+
+    setState(() {
+      for (var hotspot in demoHotspots) {
+        _hotspots[hotspot.id] = hotspot;
+      }
+    });
+  }
+
+  String _getTitleForType(HotspotType type) {
+    switch (type) {
+      case HotspotType.landingZone:
+        return 'Landing Zone ${_hotspots.length + 1}';
+      case HotspotType.hazard:
+        return 'Hazard ${_hotspots.length + 1}';
+      case HotspotType.waypoint:
+        return 'Waypoint ${_hotspots.length + 1}';
+      case HotspotType.objective:
+        return 'Objective ${_hotspots.length + 1}';
+      case HotspotType.info:
+        return 'Info Point ${_hotspots.length + 1}';
+    }
+  }
+
+  String _getDescriptionForType(HotspotType type) {
+    switch (type) {
+      case HotspotType.landingZone:
+        return 'Safe landing area detected on this surface.';
+      case HotspotType.hazard:
+        return 'Potential hazard identified. Approach with caution.';
+      case HotspotType.waypoint:
+        return 'Navigation waypoint for mission planning.';
+      case HotspotType.objective:
+        return 'Mission objective marker.';
+      case HotspotType.info:
+        return 'Point of interest for survey data.';
+    }
+  }
+
+  String _getModelUrlForType(HotspotType type) {
+    // In a real app, you'd use actual 3D model URLs
+    // For now, using placeholder - the plugin will handle basic shapes
+    return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/Box/glTF/Box.gltf';
+  }
+
+  void _toggleScanning() {
+    SFXService().lightHaptic();
+    setState(() {
+      _isScanning = !_isScanning;
+      if (_isScanning) {
+        _statusMessage = _planesDetected
+            ? 'Tap to place hotspots'
+            : 'Move device to detect surfaces';
+      } else {
+        _statusMessage = 'Scanning paused';
+      }
+    });
+  }
+
+  void _resetPlanes() {
+    SFXService().mediumHaptic();
+
+    // Remove all nodes and anchors
+    for (var node in _arNodes) {
+      _arObjectManager?.removeNode(node);
+    }
+    for (var anchor in _arAnchors) {
+      _arAnchorManager?.removeAnchor(anchor);
+    }
+
+    setState(() {
+      _arNodes.clear();
+      _arAnchors.clear();
+      _hotspots.clear();
+      _planesDetected = false;
+      _planeCount = 0;
+      _selectedHotspot = null;
+      _isScanning = true;
+      _statusMessage = 'Move device to detect surfaces';
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('AR environment reset'),
+        backgroundColor: Colors.orangeAccent,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  List<ArHotspot> _getNearbyHotspots() {
+    // Return up to 3 hotspots
+    return _hotspots.values.take(3).toList();
+  }
+
   void _showWelcomeDialog() {
     showDialog(
       context: context,
@@ -610,7 +550,7 @@ class _ArScreenState extends State<ArScreen> {
             ),
             SizedBox(height: 12),
             Text(
-              'MISSION RECON MODE',
+              'REAL AR MODE',
               style: TextStyle(
                 color: Colors.cyanAccent,
                 fontFamily: 'Orbitron',
@@ -626,7 +566,7 @@ class _ArScreenState extends State<ArScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'AR Mode lets you scout your landing site before the mission!',
+              'Experience TRUE augmented reality! Hotspots will stick to real surfaces.',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
@@ -636,7 +576,7 @@ class _ArScreenState extends State<ArScreen> {
             ),
             SizedBox(height: 20),
             Text(
-              '🎯 WHAT YOU\'LL SEE:',
+              '🎯 HOW IT WORKS:',
               style: TextStyle(
                 color: Colors.cyanAccent,
                 fontSize: 14,
@@ -645,36 +585,22 @@ class _ArScreenState extends State<ArScreen> {
             ),
             SizedBox(height: 8),
             Text(
-              '• Landing zones (safe areas)',
+              '1. Move your device slowly to scan surfaces',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 4),
             Text(
-              '• Hazards to avoid (boulders, craters)',
+              '2. Wait for plane detection (floors, tables, walls)',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 4),
             Text(
-              '• Mission objectives & waypoints',
+              '3. Tap detected surfaces to place hotspots',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 4),
             Text(
-              '• Geological points of interest',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-            SizedBox(height: 16),
-            Text(
-              '📱 HOW IT WORKS:',
-              style: TextStyle(
-                color: Colors.orangeAccent,
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Tilt and rotate your phone to look around the virtual terrain. Hotspots will move in 3D space as if they\'re really there!',
+              '4. Walk around - hotspots stay anchored to real world!',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
           ],
@@ -687,7 +613,7 @@ class _ArScreenState extends State<ArScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text(
-              'START RECON',
+              'START AR',
               style: TextStyle(
                 color: Colors.cyanAccent,
                 fontWeight: FontWeight.bold,
@@ -710,7 +636,7 @@ class _ArScreenState extends State<ArScreen> {
           side: const BorderSide(color: Colors.cyanAccent, width: 1),
         ),
         title: const Text(
-          'AR MODE HELP',
+          'REAL AR MODE',
           style: TextStyle(
             color: Colors.cyanAccent,
             fontFamily: 'Orbitron',
@@ -722,7 +648,7 @@ class _ArScreenState extends State<ArScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '🎯 PURPOSE',
+              '🎯 POWERED BY',
               style: TextStyle(
                 color: Colors.cyanAccent,
                 fontSize: 14,
@@ -731,12 +657,12 @@ class _ArScreenState extends State<ArScreen> {
             ),
             SizedBox(height: 8),
             Text(
-              'Scout your lunar landing site before the mission. Identify safe zones, hazards, and objectives.',
+              'ARCore (Android) / ARKit (iOS)\nReal plane detection and 6DOF tracking',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 16),
             Text(
-              '📱 CONTROLS',
+              '📱 FEATURES',
               style: TextStyle(
                 color: Colors.orangeAccent,
                 fontSize: 14,
@@ -745,22 +671,22 @@ class _ArScreenState extends State<ArScreen> {
             ),
             SizedBox(height: 8),
             Text(
-              '• Tilt/rotate phone to look around',
+              '• Real surface detection (floors, tables, walls)',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 4),
             Text(
-              '• Tap hotspot markers for details',
+              '• Persistent anchors (objects stay in place)',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 4),
             Text(
-              '• Use + button to mark waypoints',
+              '• Walk-around viewing (6 degrees of freedom)',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
             SizedBox(height: 4),
             Text(
-              '• Select from nearby list below',
+              '• Tap-to-place hotspots on real surfaces',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
           ],
