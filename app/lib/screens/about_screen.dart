@@ -108,9 +108,11 @@ class AboutScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'AURORA MISSION X is an interactive UAE deep space landing trainer.\n\n'
-                              'Students learn how real landers control thrust, angle, and descent speed '
-                              'so they can touch down safely on extreme terrain.',
+                              'AURORA MISSION X is an immersive UAE deep space landing simulator that transforms students into future lunar mission engineers.\n\n'
+                              'Through cutting-edge physics simulation and AI-powered guidance, cadets master the critical skills required for real planetary landings: '
+                              'precision thrust vectoring, real-time trajectory correction, fuel optimization, and hazard navigation.\n\n'
+                              'Built on authentic aerospace principles, this training platform bridges classroom theory with practical mission control experience, '
+                              'preparing the next generation of UAE space pioneers for humanity\'s expansion beyond Earth.',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 13,
@@ -157,7 +159,7 @@ class AboutScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'Your training is split into 7 stages. Each stage teaches one real landing skill:',
+                              'The training program follows a progressive 7-stage curriculum, each meticulously designed to build mission-critical competencies:\n',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 13,
@@ -179,7 +181,7 @@ class AboutScreen extends StatelessWidget {
                                       style: TextStyle(
                                         fontFamily: 'Orbitron',
                                         fontSize: 13,
-                                        color: Colors.white70,
+                                        color: Color(0xFF00E0FF),
                                       ),
                                     ),
                                     Expanded(
@@ -200,7 +202,10 @@ class AboutScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'After training, you face an AI pilot in a landing challenge.',
+                              'Each stage introduces authentic mission parameters: limited fuel reserves, real-time telemetry, environmental hazards, and dynamic weather conditions. '
+                              'Cadets receive instant AI-powered feedback from AURORA, our Gemini-powered training assistant, ensuring rapid skill development.\n\n'
+                              'Upon completion, pilots face the ultimate test: an AI vs Human landing challenge powered by reinforcement learning algorithms, '
+                              'demonstrating their mastery against an intelligent autonomous system trained on thousands of simulated landings.',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 13,
@@ -247,10 +252,15 @@ class AboutScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'Team AURORA UAE\n'
-                              'Husain — Mission Systems & Flight Control\n'
-                              'Hoor — UI / UX, Training Flow, Outreach\n'
-                              'AI Copilot — AURORA_AI',
+                              'Team AURORA UAE\n\n'
+                              'Husain Al Taweel\n'
+                              'Robotics & AI — Khalifa University\n'
+                              'Lead Developer, Mission Systems & Flight Control\n\n'
+                              'Hoor Al Mazrouei\n'
+                              'Computer Engineering — United Arab Emirates University\n'
+                              'UI/UX Design, Training Flow & Outreach\n\n'
+                              'AI Assistant: AURORA\n'
+                              'Powered by Google Gemini 2.5 Flash',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 13,
@@ -302,13 +312,13 @@ class AboutScreen extends StatelessWidget {
 
   List<String> _getBulletPoints() {
     return [
-      'Controlled descent',
-      'Rotation stability',
-      'Precision pad landing',
-      'Low fuel survival',
-      'Hazard avoidance',
-      'Wind drift compensation',
-      'Night landing',
+      'Stage 1: Controlled Descent — Master thrust management and vertical velocity control',
+      'Stage 2: Rotation Stability — Achieve precise angular control and orientation',
+      'Stage 3: Precision Landing — Execute pinpoint touchdowns on designated pads',
+      'Stage 4: Fuel Conservation — Optimize thrust efficiency under resource constraints',
+      'Stage 5: Hazard Navigation — Identify and avoid surface obstacles in real-time',
+      'Stage 6: Wind Compensation — Correct for atmospheric drift and lateral forces',
+      'Stage 7: Night Operations — Navigate using instruments and limited visibility',
     ];
   }
 }
