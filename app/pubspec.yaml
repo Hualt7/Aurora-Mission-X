@@ -42,6 +42,7 @@ dependencies:
   camera: ^0.10.5+5
   vector_math: ^2.1.4
   sensors_plus: ^4.0.2
+  webview_flutter: ^4.7.0
   
   # Firebase
   firebase_core: ^3.6.0
@@ -79,6 +80,8 @@ flutter:
     - assets/images/rock.png
     - assets/audio/
     - assets/data/training_data.json
+    # Bundle the interactive RL demo HTML so it can be shown via WebView
+    - web/rl_demo.html
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

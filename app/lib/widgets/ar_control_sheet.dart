@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import '../models/ar_hotspot.dart';
 
 /// AR control sheet that displays at the bottom of the screen
@@ -24,9 +25,12 @@ class ArControlSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewPadding.bottom;
+    final maxSheetHeight = math.min(220.0, media.size.height * 0.30);
     return Container(
-      constraints: const BoxConstraints(
-        maxHeight: 260, // Reduced height to prevent overflow
+      constraints: BoxConstraints(
+        maxHeight: maxSheetHeight,
       ),
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.85),
@@ -36,6 +40,8 @@ class ArControlSheet extends StatelessWidget {
           width: 1,
         ),
       ),
+      padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset * 0.6 : 10),
+      clipBehavior: Clip.hardEdge,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -124,7 +130,7 @@ class ArControlSheet extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               SizedBox(
-                height: 65,
+                height: 60,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -262,9 +268,10 @@ class _HotspotChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 130,
+        width: 120,
         margin: const EdgeInsets.only(right: 10),
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        constraints: const BoxConstraints(maxHeight: 60),
         decoration: BoxDecoration(
           color: Color(hotspot.type.colorValue).withOpacity(0.1),
           borderRadius: BorderRadius.circular(10),
@@ -273,14 +280,18 @@ class _HotspotChip extends StatelessWidget {
             width: 1.5,
           ),
         ),
-        child: Column(
+        clipBehavior: Clip.hardEdge,
+        child: FittedBox(
+          alignment: Alignment.topLeft,
+          fit: BoxFit.scaleDown,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(5),
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: Color(hotspot.type.colorValue).withOpacity(0.2),
                     shape: BoxShape.circle,
@@ -288,11 +299,12 @@ class _HotspotChip extends StatelessWidget {
                   child: Icon(
                     _getIconForType(hotspot.type),
                     color: Color(hotspot.type.colorValue),
-                    size: 14,
+                    size: 12,
                   ),
                 ),
                 const SizedBox(width: 6),
-                Expanded(
+                Flexible(
+                  fit: FlexFit.loose,
                   child: Text(
                     hotspot.type.displayName,
                     style: TextStyle(
@@ -305,18 +317,19 @@ class _HotspotChip extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
             Text(
               hotspot.title,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ],
+        ),
         ),
       ),
     );

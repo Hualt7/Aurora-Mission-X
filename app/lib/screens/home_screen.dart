@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
 import '../widgets/starfield_background.dart';
+import 'rl_demo_screen.dart';
 import '../widgets/aurora_background.dart';
 import '../routes/fade_route.dart';
 import 'mission_brief_screen.dart';
@@ -180,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         gradientColors: const [Color(0xFF8A2BE2), Color(0xFFFF1493)],
                         onTap: () {
                           HapticUtils.selection();
-                          pushFade(context, const AITrainingTheaterScreen());
+                          pushFade(context, const RlDemoScreen());
                         },
                       ),
 

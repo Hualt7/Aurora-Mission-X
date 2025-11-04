@@ -7,6 +7,7 @@ import '../utils/nav.dart';
 import '../services/aurora_online.dart';
 import '../services/settings_service.dart';
 import '../services/hint_engine.dart';
+import '../services/firestore_service.dart';
 import 'training_select_screen.dart';
 
 class MissionBriefScreen extends StatefulWidget {

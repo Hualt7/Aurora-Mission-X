@@ -1,4 +1,5 @@
 import 'package:flame_audio/flame_audio.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:vibration/vibration.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'settings_store.dart';
@@ -10,17 +11,20 @@ class SFXService {
   factory SFXService() => _instance;
   SFXService._internal();
 
-  // Audio file paths
-  static const String _crashSound = 'audio/crash.mp3';
-  static const String _engineSound = 'audio/engine.mp3';
-  static const String _touchdownSound = 'audio/touchdown.mp3';
+  // Audio filenames (FlameAudio is already prefixed to assets/audio/)
+  static const String _crashFile = 'crash.mp3';
+  static const String _engineFile = 'engine.mp3';
+  static const String _touchdownFile = 'touchdown.mp3';
 
   bool _initialized = false;
   bool _audioAvailable = true;
+  final AudioPlayer _fallbackPlayer = AudioPlayer();
 
   /// Initialize audio system (call this once at app startup)
   Future<void> initialize() async {
     if (_initialized) return;
+    
+    print('🎵 Starting SFX Service initialization...');
     
     // Disable audio on web due to format compatibility issues
     if (kIsWeb) {
@@ -31,30 +35,70 @@ class SFXService {
     }
     
     try {
+      print('🎵 Pre-caching audio files...');
       // Pre-cache audio files for faster playback
       await FlameAudio.audioCache.loadAll([
-        _crashSound,
-        _engineSound,
-        _touchdownSound,
+        _crashFile,
+        _engineFile,
+        _touchdownFile,
       ]);
       _initialized = true;
       _audioAvailable = true;
       print('✅ SFX Service initialized successfully');
+      
+      // Configure fallback player for reliable short SFX on Android
+      try {
+        await AudioPlayer.global.setAudioContext(
+          AudioContext(
+            android: AudioContextAndroid(
+              isSpeakerphoneOn: false,
+              stayAwake: false,
+              contentType: AndroidContentType.sonification,
+              usageType: AndroidUsageType.assistanceSonification,
+              audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+            ),
+            iOS: AudioContextIOS(
+              category: AVAudioSessionCategory.ambient,
+              options: {
+                AVAudioSessionOptions.mixWithOthers,
+              },
+            ),
+          ),
+        );
+      } catch (_) {}
+      await _fallbackPlayer.setPlayerMode(PlayerMode.lowLatency);
+      await _fallbackPlayer.setReleaseMode(ReleaseMode.stop);
+      await _fallbackPlayer.setVolume(1.0);
+      print('✅ Fallback audio player ready');
     } catch (e) {
       print('⚠️ Error initializing SFX Service: $e');
-      _audioAvailable = false;
+      // Keep fallback available
+      _audioAvailable = true;
+      _initialized = true;
     }
   }
 
   /// Play crash sound effect
   Future<void> playCrash() async {
-    if (!SettingsStore.enableSfx || !_audioAvailable) return;
+    if (!SettingsStore.enableSfx || !_audioAvailable) {
+      print('🔇 Sound disabled or unavailable');
+      return;
+    }
+    print('🎵 Playing crash sound...');
     try {
-      await FlameAudio.play(_crashSound, volume: 0.7);
+      await FlameAudio.play(_crashFile, volume: 0.7);
+      print('✅ Crash sound played via FlameAudio');
     } catch (e) {
-      // Silently fail on web - audio not supported
+      print('❌ FlameAudio failed: $e');
       if (!kIsWeb) {
-        print('⚠️ Error playing crash sound: $e');
+        try {
+          await _fallbackPlayer.stop();
+          await _fallbackPlayer.setVolume(1.0);
+          await _fallbackPlayer.play(AssetSource('audio/' + _crashFile));
+          print('✅ Crash sound played via fallback');
+        } catch (e2) {
+          print('⚠️ Fallback crash sound failed: $e2');
+        }
       }
     }
   }
@@ -63,11 +107,16 @@ class SFXService {
   Future<void> playEngine() async {
     if (!SettingsStore.enableSfx || !_audioAvailable) return;
     try {
-      await FlameAudio.play(_engineSound, volume: 0.4);
+      await FlameAudio.play(_engineFile, volume: 0.4);
     } catch (e) {
-      // Silently fail on web - audio not supported
       if (!kIsWeb) {
-        print('⚠️ Error playing engine sound: $e');
+        try {
+          await _fallbackPlayer.stop();
+          await _fallbackPlayer.setVolume(1.0);
+          await _fallbackPlayer.play(AssetSource('audio/' + _engineFile));
+        } catch (e2) {
+          print('⚠️ Fallback engine sound failed: $e2');
+        }
       }
     }
   }
@@ -76,11 +125,16 @@ class SFXService {
   Future<void> playTouchdown() async {
     if (!SettingsStore.enableSfx || !_audioAvailable) return;
     try {
-      await FlameAudio.play(_touchdownSound, volume: 0.6);
+      await FlameAudio.play(_touchdownFile, volume: 0.6);
     } catch (e) {
-      // Silently fail on web - audio not supported
       if (!kIsWeb) {
-        print('⚠️ Error playing touchdown sound: $e');
+        try {
+          await _fallbackPlayer.stop();
+          await _fallbackPlayer.setVolume(1.0);
+          await _fallbackPlayer.play(AssetSource('audio/' + _touchdownFile));
+        } catch (e2) {
+          print('⚠️ Fallback touchdown sound failed: $e2');
+        }
       }
     }
   }

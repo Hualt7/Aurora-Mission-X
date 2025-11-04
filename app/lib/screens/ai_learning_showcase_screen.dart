@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import '../models/training_snapshot.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
+import 'rl_demo_screen.dart';
 
 class AILearningShowcaseScreen extends StatefulWidget {
   const AILearningShowcaseScreen({super.key});
@@ -238,8 +240,11 @@ class _AILearningShowcaseScreenState extends State<AILearningShowcaseScreen>
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  children: [
                 // Episode info card
                 _buildEpisodeCard(snapshot),
                 
@@ -262,7 +267,14 @@ class _AILearningShowcaseScreenState extends State<AILearningShowcaseScreen>
                 
                 // Insights card
                 _buildInsightsCard(snapshot),
-              ],
+
+                Gap.md,
+
+                // Interactive RL demo (mobile)
+                _buildInteractiveDemoCallout(),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -420,104 +432,106 @@ class _AILearningShowcaseScreenState extends State<AILearningShowcaseScreen>
           width: 1.5,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Learning Progress',
-            style: TextStyle(
-              fontFamily: 'Orbitron',
-              fontSize: 16,
-              color: Color(0xFF00E0FF),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          
-          Gap.md,
-          
-          // Simple chart representation
-          ...List.generate(_snapshots.length, (index) {
-            if (index > _currentSnapshotIndex) return const SizedBox.shrink();
-            
-            final s = _snapshots[index];
-            final barWidth = s.successRate * 200;
-            final isCurrentSnapshot = index == _currentSnapshotIndex;
-            
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 60,
-                    child: Text(
-                      'Ep ${s.episode}',
-                      style: TextStyle(
-                        fontFamily: 'Orbitron',
-                        fontSize: 10,
-                        color: isCurrentSnapshot ? const Color(0xFF00E0FF) : Colors.white60,
-                        fontWeight: isCurrentSnapshot ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      height: isCurrentSnapshot ? 16 : 12,
-                      decoration: BoxDecoration(
-                        color: Colors.white10,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedBuilder(
-                          animation: _pulseAnimation,
-                          builder: (context, child) {
-                            return Container(
-                              height: isCurrentSnapshot ? 16 : 12,
-                              width: barWidth,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    s.successRate < 0.3 ? Colors.red : 
-                                    s.successRate < 0.6 ? Colors.orange :
-                                    Colors.green,
-                                    s.successRate < 0.3 ? Colors.red.shade700 : 
-                                    s.successRate < 0.6 ? Colors.orange.shade700 :
-                                    Colors.green.shade700,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                                boxShadow: isCurrentSnapshot ? [
-                                  BoxShadow(
-                                    color: const Color(0xFF00E0FF).withOpacity(_pulseAnimation.value),
-                                    blurRadius: 8,
-                                    spreadRadius: 2,
-                                  ),
-                                ] : null,
-                              ),
-                            );
-                          },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double maxBarWidth = math.min(constraints.maxWidth - 120, 480);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Learning Progress',
+                style: TextStyle(
+                  fontFamily: 'Orbitron',
+                  fontSize: 16,
+                  color: Color(0xFF00E0FF),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              
+              Gap.md,
+              
+              ...List.generate(_snapshots.length, (index) {
+                if (index > _currentSnapshotIndex) return const SizedBox.shrink();
+                final s = _snapshots[index];
+                final isCurrentSnapshot = index == _currentSnapshotIndex;
+                final barWidth = (s.successRate.clamp(0.0, 1.0)) * maxBarWidth;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 60,
+                        child: Text(
+                          'Ep ${s.episode}',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 10,
+                            color: isCurrentSnapshot ? const Color(0xFF00E0FF) : Colors.white60,
+                            fontWeight: isCurrentSnapshot ? FontWeight.bold : FontWeight.normal,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 40,
-                    child: Text(
-                      '${(s.successRate * 100).toInt()}%',
-                      style: TextStyle(
-                        fontFamily: 'Orbitron',
-                        fontSize: 10,
-                        color: isCurrentSnapshot ? const Color(0xFF00E0FF) : Colors.white60,
-                        fontWeight: isCurrentSnapshot ? FontWeight.bold : FontWeight.normal,
+                      Expanded(
+                        child: Container(
+                          height: isCurrentSnapshot ? 16 : 12,
+                          decoration: BoxDecoration(
+                            color: Colors.white10,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: AnimatedBuilder(
+                              animation: _pulseAnimation,
+                              builder: (context, child) {
+                                return Container(
+                                  height: isCurrentSnapshot ? 16 : 12,
+                                  width: barWidth,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        s.successRate < 0.3 ? Colors.red : 
+                                        s.successRate < 0.6 ? Colors.orange :
+                                        Colors.green,
+                                        s.successRate < 0.3 ? Colors.red.shade700 : 
+                                        s.successRate < 0.6 ? Colors.orange.shade700 :
+                                        Colors.green.shade700,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                    boxShadow: isCurrentSnapshot ? [
+                                      BoxShadow(
+                                        color: const Color(0xFF00E0FF).withOpacity(_pulseAnimation.value),
+                                        blurRadius: 8,
+                                        spreadRadius: 2,
+                                      ),
+                                    ] : null,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          '${(s.successRate * 100).toInt()}%',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 10,
+                            color: isCurrentSnapshot ? const Color(0xFF00E0FF) : Colors.white60,
+                            fontWeight: isCurrentSnapshot ? FontWeight.bold : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            );
-          }),
-        ],
+                );
+              }),
+            ],
+          );
+        },
       ),
     );
   }
@@ -639,6 +653,48 @@ class _AILearningShowcaseScreenState extends State<AILearningShowcaseScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildInteractiveDemoCallout() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0x1115C3F0),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF00E0FF).withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const Icon(Icons.play_circle_fill, color: Color(0xFF00E0FF), size: 28),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Open Interactive RL Demo',
+              style: TextStyle(
+                fontFamily: 'Orbitron',
+                fontSize: 12,
+                color: Colors.white70,
+              ),
+            ),
+          ),
+          AuroraButton(
+            label: 'OPEN',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const RlDemoScreen()),
+              );
+            },
+            style: AuroraButtonStyle.filled,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            fontSize: 12,
+          ),
+        ],
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../models/mission_config.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
+import 'ai_learning_showcase_screen.dart';
 
 /// Full animated AI training theater with live lander demonstrations
 class AITrainingTheaterScreen extends StatefulWidget {
@@ -341,6 +342,24 @@ class _AITrainingTheaterScreenState extends State<AITrainingTheaterScreen>
                   ),
                   
                   const Spacer(),
+                  
+                  // Button to open interactive demo
+                  IconButton(
+                    icon: const Icon(
+                      Icons.play_circle_filled,
+                      color: Color(0xFF00E0FF),
+                      size: 28,
+                    ),
+                    tooltip: 'Open Interactive RL Demo',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AILearningShowcaseScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
                   
                   // Title with glow effect
                   Expanded(

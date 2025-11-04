@@ -30,7 +30,7 @@
         h1 {
             text-align: center;
             margin-bottom: 10px;
-            font-size: 2.5em;
+            font-size: clamp(1.4rem, 4.5vw, 2.5rem);
             background: linear-gradient(90deg, #00d4ff, #00ff88);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -41,7 +41,7 @@
             text-align: center;
             margin-bottom: 30px;
             color: #8899bb;
-            font-size: 1.1em;
+            font-size: clamp(0.85rem, 2.8vw, 1.1rem);
         }
 
         .main-content {
@@ -61,7 +61,7 @@
 
         #gameCanvas {
             width: 100%;
-            height: 500px;
+            height: clamp(260px, 48vh, 500px);
             border-radius: 10px;
             background: radial-gradient(circle at 50% 50%, #1a1a3e 0%, #0a0a1e 100%);
         }
@@ -120,7 +120,7 @@
 
         #rewardChart {
             width: 100%;
-            height: 250px;
+            height: clamp(160px, 28vh, 250px);
         }
 
         .controls {
@@ -222,6 +222,11 @@
                 grid-template-columns: 1fr;
             }
         }
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            .canvas-container, .stats-panel, .chart-container { padding: 12px; }
+            button { padding: 10px 18px; font-size: 0.95rem; }
+        }
     </style>
 </head>
 <body>
@@ -303,14 +308,27 @@
         // Canvas setup
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
+        function sizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        sizeCanvas();
 
         // Chart setup
         const chartCanvas = document.getElementById('rewardChart');
         const chartCtx = chartCanvas.getContext('2d');
-        chartCanvas.width = chartCanvas.offsetWidth;
-        chartCanvas.height = chartCanvas.offsetHeight;
+        function sizeChart() {
+            chartCanvas.width = chartCanvas.offsetWidth;
+            chartCanvas.height = chartCanvas.offsetHeight;
+        }
+        sizeChart();
+
+        window.addEventListener('resize', () => {
+            sizeCanvas();
+            sizeChart();
+            drawBackground();
+            drawChart();
+        });
 
         // Game state
         let lander = null;
