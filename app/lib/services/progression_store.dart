@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
+import 'leaderboard_store.dart';
 
 /// Service for managing mission progression and medals using SharedPreferences
 class ProgressionStore {
@@ -262,6 +263,15 @@ class ProgressionStore {
     await prefs.remove(_kAIBattleStats);
     _missionCache.clear();
     _aiBattleCache.clear();
+
+    // Also clear leaderboards
+    try {
+      await LeaderboardStore.clearAll();
+      print('✅ Leaderboards cleared');
+    } catch (e) {
+      print('Note: Could not clear leaderboards: $e');
+    }
+
     // Keep loaded with empty cache instead of marking as not loaded
     // This prevents "not loaded" errors when the app continues running
   }

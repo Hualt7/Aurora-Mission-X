@@ -238,18 +238,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           ],
                         ),
                       ),
-                      
-                      // 🚨 DEV ONLY: Reset button
-                      if (_showDevResetButton)
-                        IconButton(
-                          icon: const Icon(
-                            Icons.delete_forever,
-                            color: Color(0xFFFF0000),
-                            size: 24,
-                          ),
-                          onPressed: _resetLeaderboard,
-                          tooltip: 'DEV: Reset Leaderboard',
-                        ),
+                      // Trash icon removed - use Settings > Reset All Progress instead
                     ],
                   ),
                 ),
