@@ -11,7 +11,7 @@ class MissionConfig {
   // Medal scoring thresholds
   final double maxLandingSpeed;  // Maximum safe landing speed (m/s) for scoring
   final double maxTimeSeconds;   // Expected maximum time (seconds) for scoring
-  
+
   // Starting position (null = default top center)
   final double? startX;  // X position (0.0 to 1.0, percentage of screen width)
   final double? startY;  // Y position (0.0 to 1.0, percentage of screen height)

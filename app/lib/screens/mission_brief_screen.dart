@@ -48,6 +48,14 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
   @override
   void initState() {
     super.initState();
+    // Tie Gemini loading state to the typing indicator so we show a loading bubble
+    AuroraOnline.onLoadingChanged = (isLoading) {
+      if (!mounted) return;
+      setState(() {
+        _isTyping = isLoading;
+      });
+      _scrollToEnd();
+    };
     _playBriefingSequence();
   }
 
@@ -122,26 +130,33 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
     });
     _scrollToEnd();
 
-    // 2) show typing indicator
-    setState(() {
-      _isTyping = true;
-    });
+    // Persist user message to Firestore (best-effort)
+    try {
+      await FirestoreService.saveChatMessage(
+        speaker: 'YOU',
+        text: userText,
+        fromAurora: false,
+        stageId: 'briefing',
+      );
+    } catch (_) {}
 
-    // 3) check settings to see if we should try online first
-    final useOnline = await SettingsService.getUseOnlineAI();
+    // 2) show typing indicator (also managed by AuroraOnline.onLoadingChanged)
+    setState(() { _isTyping = true; });
+
+    // 3) Always use Gemini online AI for this screen. Fallback to offline if needed.
     String reply;
-    const stageId = 'briefing'; // or could be mission-specific
-
-    if (useOnline) {
-      final online = await AuroraOnline.ask(stageId: stageId, userText: userText);
-      if (online.contains('Using offline hints')) {
-        // fallback to offline
-        reply = _hintEngine.answerFor(stageId, userText);
-      } else {
-        reply = online;
-      }
-    } else {
+    const stageId = 'briefing';
+    final online = await AuroraOnline.ask(stageId: stageId, userText: userText);
+    if (online.startsWith('AI not configured') ||
+        online.startsWith('Request timed out') ||
+        online.startsWith('AI configuration error') ||
+        online.startsWith('AI service quota exceeded') ||
+        online.startsWith('AI error') ||
+        online.startsWith('An unexpected error')) {
+      // Fallback to offline hint engine
       reply = _hintEngine.answerFor(stageId, userText);
+    } else {
+      reply = online;
     }
 
     // 4) hide typing indicator, append AURORA bubble
