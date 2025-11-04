@@ -11,6 +11,14 @@ class MissionConfig {
   // Medal scoring thresholds
   final double maxLandingSpeed;  // Maximum safe landing speed (m/s) for scoring
   final double maxTimeSeconds;   // Expected maximum time (seconds) for scoring
+  
+  // Starting position (null = default top center)
+  final double? startX;  // X position (0.0 to 1.0, percentage of screen width)
+  final double? startY;  // Y position (0.0 to 1.0, percentage of screen height)
+  
+  // Landing pad position (null = default bottom center)
+  final double? landingPadX;  // X position (0.0 to 1.0, percentage of screen width)
+  final double? landingPadY;  // Y position (0.0 to 1.0, percentage of screen height)
 
   const MissionConfig({
     required this.stage,
@@ -23,5 +31,9 @@ class MissionConfig {
     required this.hazardsEnabled,
     this.maxLandingSpeed = 50.0,  // Default max speed
     this.maxTimeSeconds = 15.0,   // Default max time
+    this.startX,
+    this.startY,
+    this.landingPadX,
+    this.landingPadY,
   });
 }

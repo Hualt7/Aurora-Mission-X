@@ -231,6 +231,53 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 child: Column(
                   children: [
+                    // DEBUG: Unlock All Stages Button (TODO: Remove before production)
+                    GestureDetector(
+                      onTap: () async {
+                        // Unlock all stages for testing
+                        await ProgressionStore.setHighestUnlockedStage(15);
+                        if (context.mounted) {
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text(
+                                '🔓 All stages unlocked for testing!',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              backgroundColor: const Color(0xFF00FF88),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFFF6B00).withOpacity(0.5),
+                            width: 2,
+                          ),
+                          color: const Color(0x11FF6B00),
+                        ),
+                        child: const Text(
+                          '🔓 UNLOCK ALL STAGES (DEBUG)',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFFF6B00),
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Gap.md,
                     // Leaderboard button
                     GestureDetector(
                       onTap: () {

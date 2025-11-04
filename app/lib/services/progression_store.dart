@@ -272,6 +272,33 @@ class ProgressionStore {
     _missionCache.remove(stage);
     await _save();
   }
+
+  /// Unlock all stages up to maxStage (for debugging/testing)
+  /// Creates completed missions with bronze medals for all stages
+  static Future<void> setHighestUnlockedStage(int maxStage) async {
+    if (!_isLoaded) await load();
+    
+    // Create completed stats for all stages up to maxStage
+    for (int stage = 1; stage <= maxStage; stage++) {
+      final currentStats = getMissionStats(stage);
+      
+      // If stage doesn't have any completion yet, give it a bronze medal
+      if (!currentStats.isCompleted) {
+        final completedStats = MissionStats(
+          stage: stage,
+          bestMedal: Medal.bronze,
+          attempts: 1,
+          bestLandingSpeed: 100.0,
+          bestFuelRemaining: 50.0,
+          bestTimeSeconds: 20.0,
+        );
+        _missionCache[stage] = completedStats;
+      }
+    }
+    
+    await _save();
+    print('🔓 DEBUG: Unlocked all stages up to stage $maxStage');
+  }
 }
 
 /// Statistics for AI battle mode

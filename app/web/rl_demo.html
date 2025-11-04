@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reinforcement Learning Lunar Lander Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a2e 0%, #16213e 100%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #8899bb;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .canvas-container {
+            background: #0f1419;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+            background: radial-gradient(circle at 50% 50%, #1a1a3e 0%, #0a0a1e 100%);
+        }
+
+        .stats-panel {
+            background: #0f1419;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .stat-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 212, 255, 0.05);
+            border-radius: 10px;
+            border-left: 4px solid #00d4ff;
+        }
+
+        .stat-label {
+            color: #8899bb;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .chart-container {
+            background: #0f1419;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        #rewardChart {
+            width: 100%;
+            height: 250px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #00a8cc);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .status-crash {
+            background: rgba(255, 50, 50, 0.2);
+            border: 2px solid #ff3232;
+            color: #ff6666;
+        }
+
+        .status-success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .status-learning {
+            background: rgba(0, 212, 255, 0.2);
+            border: 2px solid #00d4ff;
+            color: #00d4ff;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Reinforcement Learning Demo</h1>
+        <p class="subtitle">Watch the AI learn to land a lunar lander through trial and error</p>
+
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="gameCanvas"></canvas>
+                <div id="statusMessage"></div>
+            </div>
+
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <div class="stat-label">Episode</div>
+                    <div class="stat-value" id="episode">0</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Total Attempts</div>
+                    <div class="stat-value" id="attempts">0</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Successful Landings</div>
+                    <div class="stat-value" id="successes">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="successRate" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Current Reward</div>
+                    <div class="stat-value" id="reward">0</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Average Reward</div>
+                    <div class="stat-value" id="avgReward">0</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Learning Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="learningProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h3 style="margin-bottom: 15px;">📈 Reward Per Episode</h3>
+            <canvas id="rewardChart"></canvas>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #00ff88;"></div>
+                    <span>Successful Landing</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff3232;"></div>
+                    <span>Crash</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffaa00;"></div>
+                    <span>Out of Bounds</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-primary" id="startBtn" onclick="startTraining()">Start Training</button>
+            <button class="btn-secondary" id="pauseBtn" onclick="togglePause()">Pause</button>
+            <button class="btn-secondary" onclick="resetTraining()">Reset</button>
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        // Chart setup
+        const chartCanvas = document.getElementById('rewardChart');
+        const chartCtx = chartCanvas.getContext('2d');
+        chartCanvas.width = chartCanvas.offsetWidth;
+        chartCanvas.height = chartCanvas.offsetHeight;
+
+        // Game state
+        let lander = null;
+        let episode = 0;
+        let totalAttempts = 0;
+        let successfulLandings = 0;
+        let isRunning = false;
+        let isPaused = false;
+        let rewardHistory = [];
+        let qTable = {}; // Simple Q-learning table
+        let epsilon = 1.0; // Exploration rate
+        const epsilonDecay = 0.995;
+        const epsilonMin = 0.01;
+        const learningRate = 0.1;
+        const discountFactor = 0.99;
+
+        // Lander class
+        class Lander {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = canvas.width / 2;
+                this.y = 50;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = 0;
+                this.angle = (Math.random() - 0.5) * 0.5;
+                this.angularVelocity = (Math.random() - 0.5) * 0.05;
+                this.fuel = 100;
+                this.crashed = false;
+                this.landed = false;
+                this.outOfBounds = false;
+                this.steps = 0;
+                this.maxSteps = 500;
+            }
+
+            getState() {
+                // Discretize state for Q-table
+                const xBucket = Math.floor((this.x / canvas.width) * 5);
+                const yBucket = Math.floor((this.y / canvas.height) * 5);
+                const vxBucket = Math.floor((this.vx + 5) / 2);
+                const vyBucket = Math.floor((this.vy + 5) / 2);
+                const angleBucket = Math.floor((this.angle + Math.PI) / (Math.PI / 4));
+                return `${xBucket},${yBucket},${vxBucket},${vyBucket},${angleBucket}`;
+            }
+
+            applyAction(action) {
+                const thrust = 0.15;
+                const rotationSpeed = 0.05;
+
+                // Actions: 0=nothing, 1=main engine, 2=left thruster, 3=right thruster
+                switch(action) {
+                    case 1: // Main engine
+                        if (this.fuel > 0) {
+                            this.vy -= thrust * Math.cos(this.angle);
+                            this.vx += thrust * Math.sin(this.angle);
+                            this.fuel -= 0.5;
+                        }
+                        break;
+                    case 2: // Rotate left
+                        this.angularVelocity -= rotationSpeed;
+                        break;
+                    case 3: // Rotate right
+                        this.angularVelocity += rotationSpeed;
+                        break;
+                }
+            }
+
+            update() {
+                // Physics
+                this.vy += 0.05; // Gravity
+                this.x += this.vx;
+                this.y += this.vy;
+                this.angle += this.angularVelocity;
+                this.angularVelocity *= 0.95; // Damping
+                this.steps++;
+
+                // Check landing
+                const landingPadLeft = canvas.width / 2 - 60;
+                const landingPadRight = canvas.width / 2 + 60;
+                const groundLevel = canvas.height - 30;
+
+                if (this.y >= groundLevel - 10) {
+                    if (this.x >= landingPadLeft && this.x <= landingPadRight &&
+                        Math.abs(this.angle) < 0.3 &&
+                        Math.abs(this.vx) < 1 &&
+                        Math.abs(this.vy) < 2) {
+                        this.landed = true;
+                    } else {
+                        this.crashed = true;
+                    }
+                }
+
+                // Check boundaries
+                if (this.x < 0 || this.x > canvas.width || 
+                    this.y < 0 || this.y > canvas.height ||
+                    this.steps >= this.maxSteps) {
+                    this.outOfBounds = true;
+                }
+
+                return !this.crashed && !this.landed && !this.outOfBounds;
+            }
+
+            getReward() {
+                if (this.landed) {
+                    return 100;
+                } else if (this.crashed) {
+                    return -100;
+                } else if (this.outOfBounds) {
+                    return -50;
+                } else {
+                    // Reward for getting closer to landing pad and reducing velocity
+                    const targetX = canvas.width / 2;
+                    const targetY = canvas.height - 40;
+                    const distanceReward = -Math.sqrt(Math.pow(this.x - targetX, 2) + Math.pow(this.y - targetY, 2)) / 10;
+                    const velocityPenalty = -(Math.abs(this.vx) + Math.abs(this.vy)) / 10;
+                    const anglePenalty = -Math.abs(this.angle) * 10;
+                    return (distanceReward + velocityPenalty + anglePenalty) / 10;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                // Lander body
+                ctx.fillStyle = this.crashed ? '#ff3232' : this.landed ? '#00ff88' : '#00d4ff';
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = ctx.fillStyle;
+                
+                // Main body
+                ctx.fillRect(-15, -15, 30, 30);
+                
+                // Legs
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-15, 15);
+                ctx.lineTo(-25, 25);
+                ctx.moveTo(15, 15);
+                ctx.lineTo(25, 25);
+                ctx.stroke();
+
+                // Thruster effect
+                if (this.fuel > 0 && Math.random() > 0.5) {
+                    ctx.fillStyle = '#ff6600';
+                    ctx.globalAlpha = 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(-5, 15);
+                    ctx.lineTo(5, 15);
+                    ctx.lineTo(0, 30);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // Draw velocity vector
+                ctx.strokeStyle = 'rgba(255, 255, 0, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + this.vx * 10, this.y + this.vy * 10);
+                ctx.stroke();
+            }
+        }
+
+        // Q-Learning functions
+        function getQValue(state, action) {
+            const key = `${state}:${action}`;
+            return qTable[key] || 0;
+        }
+
+        function setQValue(state, action, value) {
+            const key = `${state}:${action}`;
+            qTable[key] = value;
+        }
+
+        function chooseAction(state) {
+            // Epsilon-greedy policy
+            if (Math.random() < epsilon) {
+                return Math.floor(Math.random() * 4); // Random action
+            } else {
+                // Choose best action
+                let bestAction = 0;
+                let bestValue = getQValue(state, 0);
+                for (let action = 1; action < 4; action++) {
+                    const value = getQValue(state, action);
+                    if (value > bestValue) {
+                        bestValue = value;
+                        bestAction = action;
+                    }
+                }
+                return bestAction;
+            }
+        }
+
+        function updateQValue(state, action, reward, nextState) {
+            const currentQ = getQValue(state, action);
+            let maxNextQ = getQValue(nextState, 0);
+            for (let a = 1; a < 4; a++) {
+                maxNextQ = Math.max(maxNextQ, getQValue(nextState, a));
+            }
+            const newQ = currentQ + learningRate * (reward + discountFactor * maxNextQ - currentQ);
+            setQValue(state, action, newQ);
+        }
+
+        // Drawing functions
+        function drawBackground() {
+            // Stars
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 137) % canvas.width;
+                const y = (i * 241) % (canvas.height - 50);
+                ctx.fillRect(x, y, 2, 2);
+            }
+
+            // Landing pad
+            const padLeft = canvas.width / 2 - 60;
+            const padRight = canvas.width / 2 + 60;
+            const groundLevel = canvas.height - 30;
+
+            ctx.fillStyle = '#00ff88';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#00ff88';
+            ctx.fillRect(padLeft, groundLevel, padRight - padLeft, 5);
+            
+            // Landing markers
+            ctx.fillStyle = '#ffaa00';
+            ctx.fillRect(padLeft - 5, groundLevel, 5, 20);
+            ctx.fillRect(padRight, groundLevel, 5, 20);
+
+            // Ground
+            ctx.fillStyle = '#444444';
+            ctx.shadowBlur = 0;
+            ctx.fillRect(0, groundLevel + 5, canvas.width, canvas.height - groundLevel - 5);
+        }
+
+        function drawChart() {
+            const chartWidth = chartCanvas.width;
+            const chartHeight = chartCanvas.height;
+            const padding = 40;
+            const dataPoints = Math.min(rewardHistory.length, 50);
+            
+            chartCtx.clearRect(0, 0, chartWidth, chartHeight);
+
+            if (dataPoints === 0) return;
+
+            const startIdx = Math.max(0, rewardHistory.length - dataPoints);
+            const data = rewardHistory.slice(startIdx);
+            
+            const maxReward = Math.max(...data, 100);
+            const minReward = Math.min(...data, -100);
+            const range = maxReward - minReward || 1;
+
+            // Grid lines
+            chartCtx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            chartCtx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = padding + (chartHeight - 2 * padding) * i / 5;
+                chartCtx.beginPath();
+                chartCtx.moveTo(padding, y);
+                chartCtx.lineTo(chartWidth - padding, y);
+                chartCtx.stroke();
+            }
+
+            // Zero line
+            if (minReward < 0 && maxReward > 0) {
+                const zeroY = padding + (chartHeight - 2 * padding) * (1 - (0 - minReward) / range);
+                chartCtx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                chartCtx.lineWidth = 2;
+                chartCtx.beginPath();
+                chartCtx.moveTo(padding, zeroY);
+                chartCtx.lineTo(chartWidth - padding, zeroY);
+                chartCtx.stroke();
+            }
+
+            // Draw reward line
+            chartCtx.beginPath();
+            for (let i = 0; i < data.length; i++) {
+                const x = padding + (chartWidth - 2 * padding) * i / (dataPoints - 1 || 1);
+                const y = padding + (chartHeight - 2 * padding) * (1 - (data[i] - minReward) / range);
+                
+                if (i === 0) {
+                    chartCtx.moveTo(x, y);
+                } else {
+                    chartCtx.lineTo(x, y);
+                }
+            }
+            chartCtx.strokeStyle = '#00d4ff';
+            chartCtx.lineWidth = 2;
+            chartCtx.stroke();
+
+            // Draw points
+            for (let i = 0; i < data.length; i++) {
+                const x = padding + (chartWidth - 2 * padding) * i / (dataPoints - 1 || 1);
+                const y = padding + (chartHeight - 2 * padding) * (1 - (data[i] - minReward) / range);
+                
+                chartCtx.beginPath();
+                chartCtx.arc(x, y, 4, 0, Math.PI * 2);
+                
+                if (data[i] > 50) {
+                    chartCtx.fillStyle = '#00ff88'; // Success
+                } else if (data[i] < -50) {
+                    chartCtx.fillStyle = '#ff3232'; // Crash
+                } else {
+                    chartCtx.fillStyle = '#ffaa00'; // Out of bounds
+                }
+                
+                chartCtx.fill();
+            }
+
+            // Labels
+            chartCtx.fillStyle = '#8899bb';
+            chartCtx.font = '12px sans-serif';
+            chartCtx.fillText(maxReward.toFixed(0), 5, padding);
+            chartCtx.fillText(minReward.toFixed(0), 5, chartHeight - padding);
+        }
+
+        function updateStats(reward) {
+            document.getElementById('episode').textContent = episode;
+            document.getElementById('attempts').textContent = totalAttempts;
+            document.getElementById('successes').textContent = successfulLandings;
+            document.getElementById('reward').textContent = reward.toFixed(1);
+            
+            const successRate = totalAttempts > 0 ? (successfulLandings / totalAttempts * 100) : 0;
+            document.getElementById('successRate').style.width = successRate + '%';
+            
+            const avgReward = rewardHistory.length > 0 
+                ? rewardHistory.reduce((a, b) => a + b, 0) / rewardHistory.length 
+                : 0;
+            document.getElementById('avgReward').textContent = avgReward.toFixed(1);
+            
+            // Learning progress based on epsilon decay
+            const learningProgress = ((1.0 - epsilon) / (1.0 - epsilonMin)) * 100;
+            document.getElementById('learningProgress').style.width = Math.min(100, learningProgress) + '%';
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.className = `status-message status-${type}`;
+            statusDiv.textContent = message;
+            setTimeout(() => {
+                statusDiv.textContent = '';
+                statusDiv.className = '';
+            }, 2000);
+        }
+
+        async function runEpisode() {
+            lander = new Lander();
+            episode++;
+            totalAttempts++;
+            let totalReward = 0;
+
+            while (true) {
+                if (!isRunning || isPaused) break;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawBackground();
+
+                const state = lander.getState();
+                const action = chooseAction(state);
+                lander.applyAction(action);
+                
+                const continueRunning = lander.update();
+                const reward = lander.getReward();
+                totalReward += reward;
+
+                const nextState = lander.getState();
+                updateQValue(state, action, reward, nextState);
+
+                lander.draw();
+
+                if (!continueRunning) {
+                    if (lander.landed) {
+                        successfulLandings++;
+                        showStatus('🎉 Successful Landing!', 'success');
+                    } else if (lander.crashed) {
+                        showStatus('💥 Crashed!', 'crash');
+                    } else {
+                        showStatus('⚠️ Out of Bounds', 'crash');
+                    }
+                    break;
+                }
+
+                updateStats(totalReward);
+                await new Promise(resolve => setTimeout(resolve, 20));
+            }
+
+            rewardHistory.push(totalReward);
+            updateStats(totalReward);
+            drawChart();
+            
+            // Decay epsilon
+            epsilon = Math.max(epsilonMin, epsilon * epsilonDecay);
+
+            if (isRunning && !isPaused) {
+                setTimeout(() => runEpisode(), 500);
+            }
+        }
+
+        function startTraining() {
+            if (!isRunning) {
+                isRunning = true;
+                isPaused = false;
+                document.getElementById('startBtn').textContent = 'Running...';
+                document.getElementById('pauseBtn').textContent = 'Pause';
+                showStatus('🚀 Training Started', 'learning');
+                runEpisode();
+            }
+        }
+
+        function togglePause() {
+            if (isRunning) {
+                isPaused = !isPaused;
+                document.getElementById('pauseBtn').textContent = isPaused ? 'Resume' : 'Pause';
+                if (!isPaused) {
+                    showStatus('▶️ Resumed', 'learning');
+                    runEpisode();
+                } else {
+                    showStatus('⏸️ Paused', 'learning');
+                }
+            }
+        }
+
+        function resetTraining() {
+            isRunning = false;
+            isPaused = false;
+            episode = 0;
+            totalAttempts = 0;
+            successfulLandings = 0;
+            rewardHistory = [];
+            qTable = {};
+            epsilon = 1.0;
+            
+            document.getElementById('startBtn').textContent = 'Start Training';
+            document.getElementById('pauseBtn').textContent = 'Pause';
+            
+            updateStats(0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBackground();
+            chartCtx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+            
+            showStatus('🔄 Reset Complete', 'learning');
+        }
+
+        // Initial draw
+        drawBackground();
+        updateStats(0);
+    </script>
+</body>
+</html>
+

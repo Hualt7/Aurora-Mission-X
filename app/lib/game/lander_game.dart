@@ -210,8 +210,16 @@ class LanderGame extends FlameGame {
       _rockSprite = null;
     }
     
-    // Create lander (sprite or rectangle)
-    final landerPosition = Vector2(size.x / 2 - 20, 100);
+    // Create lander (sprite or rectangle) with custom starting position
+    final double startPosX = mission.startX != null
+        ? (size.x * mission.startX!) - 20
+        : size.x / 2 - 20;
+    
+    final double startPosY = mission.startY != null
+        ? size.y * mission.startY!
+        : 100;
+    
+    final landerPosition = Vector2(startPosX, startPosY);
     final landerSize = Vector2(40, 40);
     
     if (useSpriteLander && _userLanderSprite != null) {
@@ -288,12 +296,18 @@ class LanderGame extends FlameGame {
     groundY = size.y - uiControlHeight - groundHeight;
     padY = groundY - landingPadHeight;
 
+    // Calculate landing pad position (use custom position or default)
+    final double padX = mission.landingPadX != null 
+        ? (size.x * mission.landingPadX!) - landingPadWidth / 2
+        : size.x / 2 - landingPadWidth / 2;
+    
+    final double customPadY = mission.landingPadY != null
+        ? size.y * mission.landingPadY!
+        : padY;
+
     // Create landing pad
     landingPad = RectangleComponent(
-      position: Vector2(
-        size.x / 2 - landingPadWidth / 2,
-        padY,
-      ),
+      position: Vector2(padX, customPadY),
       size: Vector2(landingPadWidth, landingPadHeight),
       paint: Paint()
         ..shader = ui.Gradient.linear(
@@ -917,8 +931,14 @@ class LanderGame extends FlameGame {
     rotationAngle = 0;
     lander.angle = 0;
 
-    // respawn position
-    lander.position = Vector2(size.x / 2 - 20, 100);
+    // respawn position (use custom or default)
+    final double resetX = mission.startX != null
+        ? (size.x * mission.startX!) - 20
+        : size.x / 2 - 20;
+    final double resetY = mission.startY != null
+        ? size.y * mission.startY!
+        : 100;
+    lander.position = Vector2(resetX, resetY);
 
     // refuel from mission config
     fuel = mission.startingFuel;
@@ -1024,8 +1044,14 @@ class LanderGame extends FlameGame {
     // disable player input while demo plays
     inputEnabled = false;
     
-    // Reset lander to starting position
-    lander.position = Vector2(size.x / 2 - 20, 100);
+    // Reset lander to starting position (use custom or default)
+    final double demoResetX = mission.startX != null
+        ? (size.x * mission.startX!) - 20
+        : size.x / 2 - 20;
+    final double demoResetY = mission.startY != null
+        ? size.y * mission.startY!
+        : 100;
+    lander.position = Vector2(demoResetX, demoResetY);
     lander.angle = 0;
     velocity = Vector2.zero();
     angularVelocity = 0;
