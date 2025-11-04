@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/game_screen.dart';
@@ -8,18 +9,41 @@ import 'screens/mission_brief_screen.dart';
 import 'screens/training_select_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/ai_battle_screen.dart';
+import 'screens/auth_screen.dart';
 import 'data/missions.dart';
 import 'services/settings_store.dart';
 import 'services/progression_store.dart';
 import 'services/leaderboard_store.dart';
 import 'services/sfx_service.dart';
+import 'services/firebase_auth_service.dart';
+import 'services/firestore_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Firebase
+  try {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'AIzaSyBjjagTwGal_aM7KTfZRw8ub5jK9RP5br0',
+        authDomain: 'kuproj-784f9.firebaseapp.com',
+        projectId: 'kuproj-784f9',
+        storageBucket: 'kuproj-784f9.firebasestorage.app',
+        messagingSenderId: '866502635145',
+        appId: '1:866502635145:web:YOUR_APP_ID',
+      ),
+    );
+    print('✅ Firebase initialized successfully');
+  } catch (e) {
+    print('❌ Firebase initialization error: $e');
+  }
+  
+  // Initialize local services
   await SettingsStore.load();
   await ProgressionStore.load(); // Load medal and progression data
   await LeaderboardStore.load(); // Load leaderboard data
   await SFXService().initialize(); // Initialize sound effects
+  
   runApp(const JustitiaQuestApp());
 }
 
@@ -29,7 +53,7 @@ class JustitiaQuestApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Justitia Quest',
+      title: 'AURORA MISSION X',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -56,10 +80,11 @@ class JustitiaQuestApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: '/splash',
+      home: const AuthWrapper(),
       routes: {
+        '/auth': (context) => const AuthScreen(),
         '/splash': (context) => const SplashScreen(),
-        '/': (context) => const HomeScreen(),
+        '/home': (context) => const HomeScreen(),
         '/mission-brief': (context) => const MissionBriefScreen(),
         '/training-select': (context) => const TrainingSelectScreen(),
         '/game': (context) =>
@@ -68,6 +93,41 @@ class JustitiaQuestApp extends StatelessWidget {
         '/about': (context) => const AboutScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/ai-battle': (context) => const AiBattleScreen(),
+      },
+    );
+  }
+}
+
+// Auth wrapper to check if user is signed in
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: FirebaseAuthService.authStateChanges,
+      builder: (context, snapshot) {
+        // Show loading while checking auth state
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            backgroundColor: Color(0xFF0A0F1A),
+            body: Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF00E0FF),
+              ),
+            ),
+          );
+        }
+        
+        // User is signed in
+        if (snapshot.hasData && snapshot.data != null) {
+          // Update last active timestamp
+          FirestoreService.updateLastActive();
+          return const SplashScreen();
+        }
+        
+        // User is not signed in
+        return const AuthScreen();
       },
     );
   }
