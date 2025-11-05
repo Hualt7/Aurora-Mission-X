@@ -40,6 +40,43 @@ class ArHotspot {
       imageUrl: imageUrl ?? this.imageUrl,
     );
   }
+
+  /// Convert hotspot to JSON for Firestore
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'position': {
+        'x': position.x,
+        'y': position.y,
+        'z': position.z,
+      },
+      'type': type.name,
+      'isInteractive': isInteractive,
+      'imageUrl': imageUrl,
+    };
+  }
+
+  /// Create hotspot from JSON (Firestore data)
+  factory ArHotspot.fromJson(Map<String, dynamic> json) {
+    return ArHotspot(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      description: json['description'] as String,
+      position: Vector3(
+        (json['position']['x'] as num).toDouble(),
+        (json['position']['y'] as num).toDouble(),
+        (json['position']['z'] as num).toDouble(),
+      ),
+      type: HotspotType.values.firstWhere(
+        (e) => e.name == json['type'],
+        orElse: () => HotspotType.info,
+      ),
+      isInteractive: json['isInteractive'] as bool? ?? true,
+      imageUrl: json['imageUrl'] as String?,
+    );
+  }
 }
 
 /// Types of AR hotspots

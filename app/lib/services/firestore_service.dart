@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'firebase_auth_service.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
+import '../models/ar_hotspot.dart';
 import 'dart:convert';
 
 /// Service for Firestore data storage
@@ -13,6 +14,7 @@ class FirestoreService {
   static String get _missionsCollection => 'missions';
   static String get _leaderboardCollection => 'leaderboard';
   static String get _chatHistoryCollection => 'chat_history';
+  static String get _arHotspotsCollection => 'ar_hotspots';
   
   /// Get current user's document reference
   static DocumentReference<Map<String, dynamic>>? get _userDoc {
@@ -286,13 +288,124 @@ class FirestoreService {
       print('⚠️ No user signed in, cannot get settings');
       return null;
     }
-    
+
     try {
       final doc = await _userDoc!.get();
       return doc.data()?['settings'] as Map<String, dynamic>?;
     } catch (e) {
       print('❌ Error getting settings: $e');
       return null;
+    }
+  }
+
+  // ========== AR HOTSPOTS ==========
+
+  /// Save AR hotspot to Firestore
+  static Future<void> saveArHotspot(ArHotspot hotspot) async {
+    if (_userDoc == null) {
+      print('⚠️ No user signed in, cannot save AR hotspot');
+      return;
+    }
+
+    try {
+      await _userDoc!
+          .collection(_arHotspotsCollection)
+          .doc(hotspot.id)
+          .set(hotspot.toJson(), SetOptions(merge: true));
+      print('✅ Saved AR hotspot: ${hotspot.title}');
+    } catch (e) {
+      print('❌ Error saving AR hotspot: $e');
+      throw Exception('Failed to save AR hotspot');
+    }
+  }
+
+  /// Save multiple AR hotspots at once
+  static Future<void> saveArHotspots(List<ArHotspot> hotspots) async {
+    if (_userDoc == null) {
+      print('⚠️ No user signed in, cannot save AR hotspots');
+      return;
+    }
+
+    try {
+      final batch = _firestore.batch();
+      for (var hotspot in hotspots) {
+        final docRef = _userDoc!.collection(_arHotspotsCollection).doc(hotspot.id);
+        batch.set(docRef, hotspot.toJson(), SetOptions(merge: true));
+      }
+      await batch.commit();
+      print('✅ Saved ${hotspots.length} AR hotspots');
+    } catch (e) {
+      print('❌ Error saving AR hotspots: $e');
+      throw Exception('Failed to save AR hotspots');
+    }
+  }
+
+  /// Load all AR hotspots from Firestore
+  static Future<List<ArHotspot>> loadArHotspots() async {
+    if (_userDoc == null) {
+      print('⚠️ No user signed in, cannot load AR hotspots');
+      return [];
+    }
+
+    try {
+      final snapshot = await _userDoc!
+          .collection(_arHotspotsCollection)
+          .get();
+
+      final hotspots = <ArHotspot>[];
+      for (var doc in snapshot.docs) {
+        try {
+          hotspots.add(ArHotspot.fromJson(doc.data()));
+        } catch (e) {
+          print('⚠️ Error parsing hotspot ${doc.id}: $e');
+        }
+      }
+
+      print('✅ Loaded ${hotspots.length} AR hotspots');
+      return hotspots;
+    } catch (e) {
+      print('❌ Error loading AR hotspots: $e');
+      return [];
+    }
+  }
+
+  /// Delete an AR hotspot
+  static Future<void> deleteArHotspot(String hotspotId) async {
+    if (_userDoc == null) {
+      print('⚠️ No user signed in, cannot delete AR hotspot');
+      return;
+    }
+
+    try {
+      await _userDoc!
+          .collection(_arHotspotsCollection)
+          .doc(hotspotId)
+          .delete();
+      print('✅ Deleted AR hotspot: $hotspotId');
+    } catch (e) {
+      print('❌ Error deleting AR hotspot: $e');
+      throw Exception('Failed to delete AR hotspot');
+    }
+  }
+
+  /// Clear all AR hotspots
+  static Future<void> clearArHotspots() async {
+    if (_userDoc == null) {
+      print('⚠️ No user signed in, cannot clear AR hotspots');
+      return;
+    }
+
+    try {
+      final snapshot = await _userDoc!.collection(_arHotspotsCollection).get();
+      final batch = _firestore.batch();
+      for (var doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      print('✅ Cleared all AR hotspots');
+    } catch (e) {
+      print('❌ Error clearing AR hotspots: $e');
+      throw Exception('Failed to clear AR hotspots');
     }
   }
 }

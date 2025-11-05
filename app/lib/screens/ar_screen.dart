@@ -17,7 +17,9 @@ import 'package:vector_math/vector_math_64.dart' as vector;
 import '../models/ar_hotspot.dart';
 import '../widgets/ar_hotspot_card.dart';
 import '../widgets/ar_control_sheet.dart';
+import '../widgets/ar_directional_indicators.dart';
 import '../services/sfx_service.dart';
+import '../services/firestore_service.dart';
 
 class ArScreen extends StatefulWidget {
   const ArScreen({super.key});
@@ -96,6 +98,15 @@ class _ArScreenState extends State<ArScreen> {
                       ),
                     ),
                     const Spacer(),
+                    // Save button
+                    if (_hotspots.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.cloud_upload, color: Colors.blueAccent),
+                        onPressed: () {
+                          SFXService().lightHaptic();
+                          _saveAllHotspots();
+                        },
+                      ),
                     // Info button
                     IconButton(
                       icon: const Icon(Icons.info_outline, color: Colors.cyanAccent),
@@ -208,6 +219,20 @@ class _ArScreenState extends State<ArScreen> {
               ),
             ),
 
+          // Directional indicators for all hotspots
+          if (_planesDetected && _hotspots.isNotEmpty)
+            Positioned.fill(
+              child: ArDirectionalIndicators(
+                hotspots: _hotspots.values.toList(),
+                onHotspotTap: (hotspot) {
+                  SFXService().lightHaptic();
+                  setState(() {
+                    _selectedHotspot = hotspot;
+                  });
+                },
+              ),
+            ),
+
           // Selected hotspot card
           if (_selectedHotspot != null)
             Positioned(
@@ -219,6 +244,7 @@ class _ArScreenState extends State<ArScreen> {
                 alignment: Alignment.center,
                 child: ArHotspotCard(
                   hotspot: _selectedHotspot!,
+                  distance: _getDistanceToHotspot(_selectedHotspot!),
                   onClose: () {
                     SFXService().lightHaptic();
                     setState(() => _selectedHotspot = null);
@@ -247,6 +273,7 @@ class _ArScreenState extends State<ArScreen> {
                 planesDetected: _planesDetected,
                 hotspotCount: _hotspots.length,
                 nearbyHotspots: _getNearbyHotspots(),
+                hotspotDistances: _getHotspotDistances(),
                 isScanning: _isScanning,
                 onToggleScanning: _toggleScanning,
                 onResetPlanes: _resetPlanes,
@@ -292,6 +319,9 @@ class _ArScreenState extends State<ArScreen> {
 
     // Monitor plane detection
     _startPlaneMonitoring();
+
+    // Load saved hotspots from Firestore
+    _loadSavedHotspots();
 
     // Show welcome dialog
     Future.delayed(const Duration(milliseconds: 800), () {
@@ -379,7 +409,7 @@ class _ArScreenState extends State<ArScreen> {
     final randomType = hotspotTypes[math.Random().nextInt(hotspotTypes.length)];
 
     final hotspot = ArHotspot(
-      id: 'hotspot_${anchor.identifier}',
+      id: 'hotspot_${anchor.name}',
       title: _getTitleForType(randomType),
       description: _getDescriptionForType(randomType),
       position: vector.Vector3(translation.x, translation.y, translation.z),
@@ -392,6 +422,9 @@ class _ArScreenState extends State<ArScreen> {
 
     // Create a visible node at the anchor
     _createNodeForHotspot(anchor, hotspot);
+
+    // Save hotspot to Firestore
+    _saveHotspot(hotspot);
   }
 
   Future<void> _createNodeForHotspot(ARPlaneAnchor anchor, ArHotspot hotspot) async {
@@ -475,9 +508,24 @@ class _ArScreenState extends State<ArScreen> {
   }
 
   String _getModelUrlForType(HotspotType type) {
-    // In a real app, you'd use actual 3D model URLs
-    // For now, using placeholder - the plugin will handle basic shapes
-    return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/Box/glTF/Box.gltf';
+    // Use different 3D models from Khronos glTF samples for each hotspot type
+    switch (type) {
+      case HotspotType.landingZone:
+        // Cube with texture - represents landing platform
+        return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/BoxTextured/glTF/BoxTextured.gltf';
+      case HotspotType.hazard:
+        // Cone shape - warning/danger marker
+        return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/Cone/glTF/Cone.gltf';
+      case HotspotType.waypoint:
+        // Sphere - navigation point
+        return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/Sphere/glTF/Sphere.gltf';
+      case HotspotType.objective:
+        // Icosphere - mission target
+        return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/IcoSphere/glTF/IcoSphere.gltf';
+      case HotspotType.info:
+        // Cylinder - information beacon
+        return 'https://github.com/KhronosGroup/glTF-Sample-Models/raw/master/2.0/Cylinder/glTF/Cylinder.gltf';
+    }
   }
 
   void _toggleScanning() {
@@ -527,8 +575,87 @@ class _ArScreenState extends State<ArScreen> {
   }
 
   List<ArHotspot> _getNearbyHotspots() {
-    // Return up to 3 hotspots
-    return _hotspots.values.take(3).toList();
+    // Sort hotspots by distance from origin (camera starting position)
+    // and return up to 3 closest ones
+    final hotspotList = _hotspots.values.toList();
+    hotspotList.sort((a, b) {
+      final distA = a.position.length;
+      final distB = b.position.length;
+      return distA.compareTo(distB);
+    });
+    return hotspotList.take(3).toList();
+  }
+
+  /// Calculate distance from origin to a hotspot in meters
+  double _getDistanceToHotspot(ArHotspot hotspot) {
+    return hotspot.position.length;
+  }
+
+  /// Get distances for all hotspots
+  Map<String, double> _getHotspotDistances() {
+    return Map.fromEntries(
+      _hotspots.entries.map(
+        (entry) => MapEntry(entry.key, _getDistanceToHotspot(entry.value)),
+      ),
+    );
+  }
+
+  /// Load saved hotspots from Firestore
+  Future<void> _loadSavedHotspots() async {
+    try {
+      final savedHotspots = await FirestoreService.loadArHotspots();
+      if (savedHotspots.isNotEmpty && mounted) {
+        setState(() {
+          for (var hotspot in savedHotspots) {
+            _hotspots[hotspot.id] = hotspot;
+          }
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Loaded ${savedHotspots.length} saved hotspots'),
+            backgroundColor: Colors.blueAccent,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      print('Error loading saved hotspots: $e');
+    }
+  }
+
+  /// Save a hotspot to Firestore
+  Future<void> _saveHotspot(ArHotspot hotspot) async {
+    try {
+      await FirestoreService.saveArHotspot(hotspot);
+    } catch (e) {
+      print('Error saving hotspot: $e');
+    }
+  }
+
+  /// Save all current hotspots to Firestore
+  Future<void> _saveAllHotspots() async {
+    try {
+      await FirestoreService.saveArHotspots(_hotspots.values.toList());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('All hotspots saved to cloud'),
+          backgroundColor: Colors.greenAccent,
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      print('Error saving all hotspots: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to save hotspots'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _showWelcomeDialog() {

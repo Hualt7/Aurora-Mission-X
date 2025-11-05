@@ -12,7 +12,8 @@ class ArControlSheet extends StatelessWidget {
   final VoidCallback onToggleScanning;
   final VoidCallback? onResetPlanes;
   final Function(ArHotspot)? onHotspotSelected;
-  
+  final Map<String, double>? hotspotDistances;
+
   const ArControlSheet({
     super.key,
     required this.planesDetected,
@@ -22,6 +23,7 @@ class ArControlSheet extends StatelessWidget {
     required this.onToggleScanning,
     this.onResetPlanes,
     this.onHotspotSelected,
+    this.hotspotDistances,
   });
 
   @override
@@ -138,8 +140,10 @@ class ArControlSheet extends StatelessWidget {
                   itemCount: nearbyHotspots.length,
                   itemBuilder: (context, index) {
                     final hotspot = nearbyHotspots[index];
+                    final distance = hotspotDistances?[hotspot.id];
                     return _HotspotChip(
                       hotspot: hotspot,
+                      distance: distance,
                       onTap: () => onHotspotSelected?.call(hotspot),
                     );
                   },
@@ -261,10 +265,12 @@ class _ControlButton extends StatelessWidget {
 class _HotspotChip extends StatelessWidget {
   final ArHotspot hotspot;
   final VoidCallback onTap;
-  
+  final double? distance;
+
   const _HotspotChip({
     required this.hotspot,
     required this.onTap,
+    this.distance,
   });
 
   @override
@@ -335,6 +341,27 @@ class _HotspotChip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+            if (distance != null) ...[
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  Icon(
+                    Icons.straighten,
+                    color: Colors.white60,
+                    size: 9,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${distance!.toStringAsFixed(1)}m',
+                    style: const TextStyle(
+                      color: Colors.white60,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
         ),
