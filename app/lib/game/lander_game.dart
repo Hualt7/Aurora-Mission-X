@@ -75,7 +75,7 @@ class LanderGame extends FlameGame {
 
   // Flight recording
   FlightRecorder? flightRecorder;
-  bool enableRecording = false; // Set to true to enable recording
+  bool enableRecording = true; // Enabled by default for stats and replay
 
   // demo
   bool isDemoPlaying = false;
@@ -189,6 +189,11 @@ class LanderGame extends FlameGame {
   void _triggerCameraShake(double intensity) {
     _shakeIntensity = intensity;
     _shakeDecay = intensity / 0.3; // Decay over 0.3 seconds
+  }
+
+  /// Get the completed flight recording (if available)
+  FlightRecording? getFlightRecording() {
+    return flightRecorder?.getRecording();
   }
 
   /// Spawn dust cloud effect at landing position

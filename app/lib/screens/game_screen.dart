@@ -8,6 +8,8 @@ import '../models/practice_config.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
+import 'replay_viewer_screen.dart';
+import 'stats_dashboard_screen.dart';
 
 class GameScreen extends StatefulWidget {
   final MissionConfig mission;
@@ -491,6 +493,58 @@ class _GameScreenState extends State<GameScreen> {
                               ),
 
                               Gap.md,
+
+                              // View Replay and Stats buttons (only if recording available)
+                              if (!widget.aiChallengeMode && game.getFlightRecording() != null)
+                                Column(
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        AuroraButton(
+                                          label: 'VIEW REPLAY',
+                                          onTap: () {
+                                            final recording = game.getFlightRecording();
+                                            if (recording != null) {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (context) => ReplayViewerScreen(recording: recording),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          filled: false,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                            horizontal: 16,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        AuroraButton(
+                                          label: 'VIEW STATS',
+                                          onTap: () {
+                                            final recording = game.getFlightRecording();
+                                            if (recording != null) {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (context) => StatsDashboardScreen(recording: recording),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          filled: false,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                            horizontal: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Gap.sm,
+                                  ],
+                                ),
 
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
