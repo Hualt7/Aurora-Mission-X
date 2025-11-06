@@ -4,15 +4,24 @@ import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
 import '../models/medal.dart';
+import '../models/practice_config.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
+import 'replay_viewer_screen.dart';
+import 'stats_dashboard_screen.dart';
 
 class GameScreen extends StatefulWidget {
   final MissionConfig mission;
-  final bool aiChallengeMode; // NEW
+  final bool aiChallengeMode;
+  final PracticeConfig? practiceConfig; // NEW: Practice mode configuration
 
-  const GameScreen({super.key, required this.mission, this.aiChallengeMode = false});
+  const GameScreen({
+    super.key,
+    required this.mission,
+    this.aiChallengeMode = false,
+    this.practiceConfig,
+  });
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -28,7 +37,8 @@ class _GameScreenState extends State<GameScreen> {
     super.initState();
     game = LanderGame(
       mission: widget.mission,
-      aiChallengeMode: widget.aiChallengeMode, // NEW
+      aiChallengeMode: widget.aiChallengeMode,
+      practiceConfig: widget.practiceConfig, // NEW: Pass practice config
       onMissionEnd: () {
         // Player landed/crashed. Mission is finished.
         setState(() {
@@ -483,6 +493,58 @@ class _GameScreenState extends State<GameScreen> {
                               ),
 
                               Gap.md,
+
+                              // View Replay and Stats buttons (only if recording available)
+                              if (!widget.aiChallengeMode && game.getFlightRecording() != null)
+                                Column(
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        AuroraButton(
+                                          label: 'VIEW REPLAY',
+                                          onTap: () {
+                                            final recording = game.getFlightRecording();
+                                            if (recording != null) {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (context) => ReplayViewerScreen(recording: recording),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          filled: false,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                            horizontal: 16,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        AuroraButton(
+                                          label: 'VIEW STATS',
+                                          onTap: () {
+                                            final recording = game.getFlightRecording();
+                                            if (recording != null) {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (context) => StatsDashboardScreen(recording: recording),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          filled: false,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                            horizontal: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Gap.sm,
+                                  ],
+                                ),
 
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,

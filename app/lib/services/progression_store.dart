@@ -9,11 +9,13 @@ import 'leaderboard_store.dart';
 class ProgressionStore {
   static const _kMissionStats = 'mission_stats_v1';
   static const _kAIBattleStats = 'ai_battle_stats_v1';
+  static const _kTutorialCompleted = 'tutorial_completed';
 
   // In-memory cache
   static final Map<int, MissionStats> _missionCache = {};
   static final Map<int, AIBattleStats> _aiBattleCache = {};
   static bool _isLoaded = false;
+  static bool _tutorialCompleted = false;
 
   /// Load all progression data from SharedPreferences
   static Future<void> load() async {
@@ -50,6 +52,9 @@ class ProgressionStore {
         print('Error loading AI battle stats: $e');
       }
     }
+
+    // Load tutorial completion status
+    _tutorialCompleted = prefs.getBool(_kTutorialCompleted) ?? false;
 
     _isLoaded = true;
   }
@@ -308,6 +313,34 @@ class ProgressionStore {
     
     await _save();
     print('🔓 DEBUG: Unlocked all stages up to stage $maxStage');
+  }
+
+  // ========== TUTORIAL TRACKING ==========
+
+  /// Check if tutorial has been completed
+  static bool isTutorialCompleted() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _tutorialCompleted;
+  }
+
+  /// Mark tutorial as completed
+  static Future<void> markTutorialCompleted() async {
+    if (!_isLoaded) await load();
+    _tutorialCompleted = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kTutorialCompleted, true);
+    print('✅ Tutorial marked as completed');
+  }
+
+  /// Reset tutorial status (for debugging/testing)
+  static Future<void> resetTutorial() async {
+    if (!_isLoaded) await load();
+    _tutorialCompleted = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kTutorialCompleted, false);
+    print('🔄 Tutorial reset');
   }
 }
 
