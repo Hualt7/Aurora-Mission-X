@@ -1017,8 +1017,8 @@ class LanderGame extends FlameGame {
     isDemoPlaying = true;
 
     // Stage-specific demo settings
-    if (stage == 5) {
-      // Stage 5: Show hazards but increase spawn rate
+    if (stage == 4) {
+      // Stage 4: Hazard Dodge - Show hazards but increase spawn rate
       if (hazardManager != null) {
         hazardManager!.enabled = true;
         hazardManager!.demoMode = true; // Will increase spawn rate
@@ -1030,9 +1030,9 @@ class LanderGame extends FlameGame {
         hazardManager!.enabled = false;
       }
     }
-    
-    // Stage 6: Keep wind enabled to show animation
-    if (stage == 6) {
+
+    // Stage 5: Wind Drift Compensation - Keep wind enabled to show animation
+    if (stage == 5) {
       // Keep wind active for visual effect
       currentWindX = mission.windX;
       _windTargetX = mission.windX;
@@ -1043,7 +1043,7 @@ class LanderGame extends FlameGame {
 
     // disable player input while demo plays
     inputEnabled = false;
-    
+
     // Reset lander to starting position (use custom or default)
     final double demoResetX = mission.startX != null
         ? (size.x * mission.startX!) - 20
@@ -1055,10 +1055,10 @@ class LanderGame extends FlameGame {
     lander.angle = 0;
     velocity = Vector2.zero();
     angularVelocity = 0;
-    
-    // Set fuel based on stage - all demos start at 100% except stage 4
-    if (stage == 4) {
-      fuel = 35.0; // Low fuel stage (starts at 35%)
+
+    // Set fuel based on stage - all demos start at 100% except stage 3
+    if (stage == 3) {
+      fuel = 35.0; // Stage 3: Low Fuel Survival (starts at 35%)
     } else {
       fuel = 100.0; // All other stages start at full fuel
     }

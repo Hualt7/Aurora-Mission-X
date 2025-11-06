@@ -234,8 +234,8 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                     // DEBUG: Unlock All Stages Button (TODO: Remove before production)
                     GestureDetector(
                       onTap: () async {
-                        // Unlock all stages for testing
-                        await ProgressionStore.setHighestUnlockedStage(15);
+                        // Unlock all 14 stages for testing (Stage 3 removed)
+                        await ProgressionStore.setHighestUnlockedStage(14);
                         if (context.mounted) {
                           setState(() {});
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -381,9 +381,10 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
   }
 
   /// simple mapping for UI dots:
-  /// stage 1-2 => easy (1 dot)
-  /// stage 3-4 => medium (2 dots)
-  /// stage 5-7 => hard (3 dots)
+  /// stage 1-2 => easy (1 dot) - Basic Descent, Rotation Control
+  /// stage 3-4 => medium (2 dots) - Low Fuel Survival, Hazard Dodge
+  /// stage 5-7 => hard (3 dots) - Wind Drift, Night Landing, Horizontal Transit
+  /// stage 8+ => hard (3 dots) - Advanced stages with unlimited fuel
   int _difficultyForStage(MissionConfig m) {
     if (m.stage <= 2) return 1;
     if (m.stage <= 4) return 2;

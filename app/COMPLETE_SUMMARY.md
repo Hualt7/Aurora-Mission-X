@@ -11,21 +11,20 @@
 - **View it at**: `http://localhost:8080/rl_demo.html`
 
 ### 2. "Add stages where we start on a pad and land on another pad far away"
-✅ **DONE!** Added 8 new exciting stages (8-15):
-- **Stage 8**: Horizontal Transit (left → right)
-- **Stage 9**: Canyon Crossing (with wind + hazards)
-- **Stage 10**: Diagonal Descent (upper-left → lower-right)
-- **Stage 11**: Precision Platform Hop (short jump, low fuel)
-- **Stage 12**: Uphill Climb (low → high)
-- **Stage 13**: Storm Traverse (strong wind + obstacles)
-- **Stage 14**: Night Transit (horizontal flight in darkness)
-- **Stage 15**: Ultimate Challenge (everything combined!)
+✅ **DONE!** Added exciting game-style stages (8-14) with unlimited fuel:
+- **Stage 8**: The Long Haul (ground to mountain peak)
+- **Stage 9**: Sky Fortress Descent (high platform descent through hazards)
+- **Stage 10**: Valley Runner (low-altitude valley crossing)
+- **Stage 11**: Tower Climb (vertical ascent with wind)
+- **Stage 12**: Crater Crossing (rim-to-rim with strong crosswind)
+- **Stage 13**: Midnight Express (full map night crossing)
+- **Stage 14**: Gauntlet Run (ultimate diagonal ascent challenge)
 
 ### 3. "Add a button to unlock all stages for testing"
 ✅ **DONE!** Debug button added to Training Program screen
 - **Orange button** at bottom of stage list
 - Label: "🔓 UNLOCK ALL STAGES (DEBUG)"
-- One click unlocks all 15 stages
+- One click unlocks all 14 stages
 - Shows success message when done
 - **Easy to remove** before production (marked with TODO)
 
@@ -71,8 +70,8 @@ flutter run -d web-server --web-port=8081
 2. Scroll down to bottom
 3. Click **"🔓 UNLOCK ALL STAGES (DEBUG)"** button (orange)
 4. All stages instantly unlock!
-5. Scroll through to see new stages 8-15
-6. Try Stage 8 first (Horizontal Transit) - super fun!
+5. Scroll through to see new stages 8-14
+6. Try Stage 8 first (The Long Haul) - super fun!
 
 ---
 
@@ -103,10 +102,11 @@ Stage 14: 🚀 ─→ (DARK) → ✨═══✨
 
 | Metric | Before | After |
 |--------|--------|-------|
-| Total Stages | 7 | **15** |
+| Total Stages | 7 | **14** (Stage 3 removed) |
 | Flight Patterns | Vertical only | Horizontal, Diagonal, Vertical |
 | Starting Positions | 1 (top-center) | **8+ unique positions** |
 | Challenge Types | 2 | **5 types** |
+| Late Game Fuel | Limited | **Unlimited (Stages 8+)** |
 | RL Demo | ❌ None | ✅ **Interactive HTML demo** |
 | Debug Tools | Limited | ✅ **One-click unlock button** |
 
@@ -160,9 +160,9 @@ Stage 14: 🚀 ─→ (DARK) → ✨═══✨
 
 ### New Stage Indicators:
 ```
-Stage 8:  "Fly from left pad to right pad"
-Stage 12: "Ascend and land on elevated platform"
-Stage 15: "Low fuel, wind, hazards, long journey"
+Stage 8:  "The Long Haul - ground to mountain peak"
+Stage 11: "Tower Climb - vertical ascent with wind"
+Stage 14: "Gauntlet Run - ultimate diagonal ascent"
 ```
 
 ### Debug Button:
@@ -219,11 +219,12 @@ if (kDebugMode) {
 You now have:
 
 1. ✅ **Interactive RL Demo** showing AI learning visually
-2. ✅ **15 Total Stages** (was 7) with diverse challenges
-3. ✅ **Platform-to-Platform Missions** (exactly what you wanted!)
-4. ✅ **Debug Unlock Button** for easy testing
-5. ✅ **Clean, Extensible Code** for future additions
-6. ✅ **Comprehensive Documentation** for everything
+2. ✅ **14 Total Stages** (removed Stage 3, redesigned 8-14)
+3. ✅ **Platform-to-Platform Missions** with creative layouts
+4. ✅ **Unlimited Fuel for Stages 8+** for exploration-focused gameplay
+5. ✅ **Debug Unlock Button** for easy testing
+6. ✅ **Clean, Extensible Code** for future additions
+7. ✅ **Comprehensive Documentation** for everything
 
 **The game is now much more interesting and fun to play!** 🚀🎮✨
 

@@ -2,7 +2,7 @@
 
 ## What Was Added
 
-A **temporary testing button** to unlock all 15 stages instantly for testing purposes.
+A **temporary testing button** to unlock all 14 stages instantly for testing purposes.
 
 ## Location
 
@@ -17,8 +17,8 @@ The button appears on the **Training Program** screen (Stage Selection), in the 
 ## How It Works
 
 When clicked, the button:
-1. Calls `ProgressionStore.setHighestUnlockedStage(15)`
-2. Creates bronze medal completion for all stages 1-15
+1. Calls `ProgressionStore.setHighestUnlockedStage(14)`
+2. Creates bronze medal completion for all stages 1-14
 3. Refreshes the screen to show all stages unlocked
 4. Displays a success message: "🔓 All stages unlocked for testing!"
 
@@ -32,7 +32,7 @@ When clicked, the button:
 // DEBUG: Unlock All Stages Button (TODO: Remove before production)
 GestureDetector(
   onTap: () async {
-    await ProgressionStore.setHighestUnlockedStage(15);
+    await ProgressionStore.setHighestUnlockedStage(14);
     // ... shows snackbar and refreshes
   },
   child: Container(
@@ -131,9 +131,9 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 
 ## Why This Helps
 
-✅ **Fast Testing**: No need to complete stages 1-7 to test stages 8-15  
-✅ **Easy Reset**: Can test from scratch anytime  
-✅ **Time Saver**: Test new features immediately  
+✅ **Fast Testing**: No need to complete stages 1-7 to test stages 8-14
+✅ **Easy Reset**: Can test from scratch anytime
+✅ **Time Saver**: Test new features immediately
 ✅ **Clear Intent**: Orange color makes it obvious it's a debug tool  
 
 ## Security Note
@@ -148,7 +148,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 If you prefer not to use the button, you can also unlock stages via browser console:
 
 ```javascript
-localStorage.setItem('highest_unlocked_stage', '15');
+localStorage.setItem('highest_unlocked_stage', '14');
 location.reload();
 ```
 
@@ -156,7 +156,8 @@ But the button is much more convenient! 🎮✨
 
 ---
 
-**Created**: November 4, 2025  
-**Purpose**: Testing new stages 8-15  
+**Created**: November 4, 2025
+**Updated**: November 6, 2025 (Stage 3 removed, now 14 total stages)
+**Purpose**: Testing all stages (especially redesigned stages 8-14)
 **Status**: Temporary (remove before production)  
 

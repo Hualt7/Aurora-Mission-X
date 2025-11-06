@@ -22,32 +22,28 @@
 - Shows how to stabilize before landing
 - 9 seconds duration
 
-#### **Stage 3: Precision Pad Landing**
-- Same as Stage 1 (clean vertical approach)
-- Emphasizes accuracy
-
-#### **Stage 4: Low Fuel Survival** ⛽
+#### **Stage 3: Low Fuel Survival** ⛽ (formerly Stage 4)
 - Shows fuel-efficient technique
 - Long coasting periods between thrust bursts
 - Minimal thrust usage
 - 9.5 seconds duration
 - Perfect for conserving fuel
 
-#### **Stage 5: Hazard Dodge** 🪨
+#### **Stage 4: Hazard Dodge** 🪨 (formerly Stage 5)
 - Demonstrates lateral evasion maneuvers
 - Dodges left, then right, then centers
 - **Special: Hazards spawn 2.5× faster during demo (every 0.6s instead of 1.5s)**
 - Shows real-time hazard avoidance
 - 9 seconds duration
 
-#### **Stage 6: Wind Drift Compensation** 🌬️
+#### **Stage 5: Wind Drift Compensation** 🌬️ (formerly Stage 6)
 - Shows tilting AGAINST wind to stay centered
 - Lander maintains -0.25 to -0.10 rad angle to fight rightward wind
 - Levels out for final landing
 - **Enhanced wind animation** (see below)
 - 9 seconds duration
 
-#### **Stage 7: Night Landing** 🌙
+#### **Stage 6: Night Landing** 🌙 (formerly Stage 7)
 - Slower, more careful descent (11 seconds)
 - More frequent thrust corrections
 - Ultra-gentle touchdown (1 m/s final speed)
@@ -70,15 +66,16 @@ Replaced the old simple wind streaks with **3-layer particle system**:
 
 ### 4. Demo-Specific Features
 
-- **Stage 5:** Hazards enabled with 2.5× spawn rate
-- **Stage 6:** Wind animation stays active during demo
+- **Stage 4:** Hazards enabled with 2.5× spawn rate
+- **Stage 5:** Wind animation stays active during demo
 - **Other stages:** Hazards/wind muted for clarity
 - All demos center lander on pad automatically
 - Graceful handling when no demo exists for a stage
+- **Note:** Stage 3 (Precision Pad Landing) was removed; stages renumbered accordingly
 
 ---
 
-## 🎯 Stage 7 Night Landing - Design Rationale
+## 🎯 Stage 6 Night Landing - Design Rationale
 
 ### Why Ultra-Slow Descent?
 
@@ -90,7 +87,7 @@ For night landing, I went with an **ultra-careful, deliberate approach** rather 
 3. **Extended duration** (11 seconds vs 9 seconds)
 4. **Softer final touchdown** (1 m/s vs 2 m/s)
 
-### Alternative Ideas for Stage 7 Demo:
+### Alternative Ideas for Stage 6 Demo:
 
 If you want to make night landing more distinctive, here are some options:
 
@@ -117,9 +114,9 @@ The slow, methodical approach is actually perfect for night mode because:
 
 ## 📝 Files Modified
 
-1. `lib/data/demos.dart` - All 7 stage demos with physics-accurate keyframes
+1. `lib/data/demos.dart` - Stage 1-6 demos with physics-accurate keyframes (Stage 3 removed)
 2. `lib/screens/stage_brief_screen.dart` - Full-screen viewer + repositioned label
-3. `lib/game/lander_game.dart` - Enhanced wind animation + stage-specific demo logic
+3. `lib/game/lander_game.dart` - Enhanced wind animation + stage-specific demo logic (updated for new numbering)
 4. `lib/game/hazard_manager.dart` - Demo mode with adjustable spawn rate
 5. `lib/game/demo_runner.dart` - Graceful handling of missing demos
 
