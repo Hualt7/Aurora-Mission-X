@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../models/mission_config.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
+import '../models/practice_config.dart';
 import '../services/progression_store.dart';
 import '../services/sfx_service.dart';
 import 'hazard_manager.dart';
@@ -15,6 +16,8 @@ import 'ai_controller.dart';
 import 'thruster.dart';
 import 'demo_runner.dart';
 import '../data/demos.dart';
+import 'environmental_effects.dart';
+import 'flight_recorder.dart';
 
 // Flags
 bool kDemoMuteHazards = true;      // hide hazards during demo
@@ -35,12 +38,14 @@ class LanderGame extends FlameGame {
     this.onMissionEnd,
     this.onMissionReset,
     this.aiChallengeMode = false,
+    this.practiceConfig,
   });
 
   final MissionConfig mission;
   final void Function()? onMissionEnd;
   final void Function()? onMissionReset;
   final bool aiChallengeMode;
+  final PracticeConfig? practiceConfig;
   
   // Flutter UI change notifier (for non-Listenable updates from Flame)
   void Function()? onStateChanged;
@@ -64,7 +69,14 @@ class LanderGame extends FlameGame {
   bool aiFinished = false;
   bool aiLandedSafe = false;
   bool aiCrashed = false;
-  
+
+  // Environmental effects
+  MeteorShower? meteorShower;
+
+  // Flight recording
+  FlightRecorder? flightRecorder;
+  bool enableRecording = false; // Set to true to enable recording
+
   // demo
   bool isDemoPlaying = false;
   DemoRunner? _demo;
@@ -134,6 +146,11 @@ class LanderGame extends FlameGame {
   bool _starsInitialized = false;
   _ShootingStar? _shootingStar;
   double _nextShootingStarTime = 5.0; // First shooting star at 5s
+
+  // Camera shake system
+  Vector2 _cameraShakeOffset = Vector2.zero();
+  double _shakeIntensity = 0.0;
+  double _shakeDecay = 0.0;
   
   // Private fields for final result data
   String _finalSubtitle = '';
@@ -167,6 +184,21 @@ class LanderGame extends FlameGame {
 
   // Helper getter for night mode readability
   bool get isNight => mission.nightMode == true;
+
+  /// Trigger camera shake with given intensity (0-10 range recommended)
+  void _triggerCameraShake(double intensity) {
+    _shakeIntensity = intensity;
+    _shakeDecay = intensity / 0.3; // Decay over 0.3 seconds
+  }
+
+  /// Spawn dust cloud effect at landing position
+  void _spawnDustCloud(Vector2 position, double intensity) {
+    final dustCloud = DustCloud(
+      position: position,
+      intensity: intensity.clamp(0.0, 1.0),
+    );
+    add(dustCloud);
+  }
 
   @override
   Future<void> onLoad() async {
@@ -402,6 +434,25 @@ class LanderGame extends FlameGame {
       );
     }
 
+    // Add meteor shower for dramatic stages (8+, night mode, or hazard stages)
+    if (mission.stage >= 8 || mission.nightMode || mission.hazardsEnabled) {
+      meteorShower = MeteorShower(
+        gameSize: size,
+        spawnInterval: mission.nightMode ? 2.5 : 4.0, // More frequent at night
+      );
+      add(meteorShower!);
+    }
+
+    // Initialize flight recorder if enabled (not in demo or AI challenge mode)
+    if (enableRecording && !aiChallengeMode) {
+      flightRecorder = FlightRecorder(
+        stage: mission.stage,
+        playerName: 'Player', // TODO: Get from user profile
+      );
+      add(flightRecorder!);
+      flightRecorder!.startRecording();
+    }
+
     // Mark as loaded
     isLoaded = true;
   }
@@ -457,6 +508,20 @@ class LanderGame extends FlameGame {
     // Track elapsed time
     elapsedTime += dt;
 
+    // Update camera shake
+    if (_shakeIntensity > 0) {
+      final random = math.Random();
+      _cameraShakeOffset = Vector2(
+        (random.nextDouble() - 0.5) * _shakeIntensity * 2,
+        (random.nextDouble() - 0.5) * _shakeIntensity * 2,
+      );
+      _shakeIntensity -= _shakeDecay * dt;
+      if (_shakeIntensity < 0) {
+        _shakeIntensity = 0;
+        _cameraShakeOffset = Vector2.zero();
+      }
+    }
+
     // Apply rotation input (with smoothing)
     if (inputEnabled) {
       final targetRotVel = (leftPressed ? -1.0 : 0.0) + (rightPressed ? 1.0 : 0.0);
@@ -466,10 +531,12 @@ class LanderGame extends FlameGame {
       lander.angle = rotationAngle;
     }
 
-    // Apply gravity from mission config
-    velocity.y += mission.gravity * dt;
+    // Apply gravity from mission config (with practice mode multiplier)
+    final effectiveGravity = mission.gravity * (practiceConfig?.gravityMultiplier ?? 1.0);
+    velocity.y += effectiveGravity * dt;
 
     // --- WIND / DRIFT SIMULATION ---
+    final effectiveWindMultiplier = practiceConfig?.windMultiplier ?? 1.0;
     if (mission.windX != 0 && !gameEnded) {
       // advance timer
       _windTimer += dt;
@@ -477,8 +544,8 @@ class LanderGame extends FlameGame {
       // every ~2 seconds, pick a new wind target around mission.windX
       if (_windTimer > 2.0) {
         _windTimer = 0.0;
-        // pick a new gust target within +/- 20% of mission.windX
-        final base = mission.windX;
+        // pick a new gust target within +/- 20% of mission.windX (with practice mode multiplier)
+        final base = mission.windX * effectiveWindMultiplier;
         final variation = (base.abs() * 0.2); // 20% wiggle
         final randSign = (math.Random().nextBool() ? 1.0 : -1.0);
         final offset = math.Random().nextDouble() * variation * randSign;
@@ -505,10 +572,14 @@ class LanderGame extends FlameGame {
         final thrustY = -_thrustCurrent * math.cos(rotationAngle);
         velocity.x += thrustX * dt;
         velocity.y += thrustY * dt;
-        // Stage 8+ has unlimited fuel, don't consume
-        if (mission.stage < 8) {
+        // Consume fuel unless unlimited fuel is enabled (practice mode or stage 8+)
+        final hasUnlimitedFuel = (practiceConfig?.unlimitedFuel ?? false) || mission.stage >= 8;
+        if (!hasUnlimitedFuel) {
           fuel = (fuel - fuelConsumption * dt).clamp(0, mission.startingFuel);
         }
+
+        // Camera shake from thrusting (subtle, continuous)
+        _triggerCameraShake(1.5);
       }
     }
     
@@ -546,6 +617,12 @@ class LanderGame extends FlameGame {
     final showPlayerFlame = thrustPressed && fuel > 0 && !missionFinished;
     _playerThruster?.setActive(showPlayerFlame);
 
+    // Set thruster intensity based on current thrust level
+    if (_playerThruster != null) {
+      final normalizedThrust = _thrustCurrent / thrustForce;
+      _playerThruster!.setIntensity(normalizedThrust);
+    }
+
     // Apply horizontal friction (dt-scaled for consistent feel across frame rates)
     final frictionStrength = 3.0; // higher = more damping
     velocity.x -= velocity.x * frictionStrength * dt;
@@ -553,6 +630,19 @@ class LanderGame extends FlameGame {
 
     // Update position
     lander.position += velocity * dt;
+
+    // Record frame if recorder is active and it's time for a new frame
+    if (flightRecorder != null && flightRecorder!.shouldRecordFrame()) {
+      flightRecorder!.recordFrame(
+        position: lander.position,
+        velocity: velocity,
+        angle: rotationAngle,
+        fuel: fuel,
+        thrustPressed: thrustPressed && inputEnabled,
+        leftPressed: leftPressed && inputEnabled,
+        rightPressed: rightPressed && inputEnabled,
+      );
+    }
 
     // --- HAZARD COLLISION CHECK ---
     hazardManager?.step(dt);
@@ -570,6 +660,7 @@ class LanderGame extends FlameGame {
 
       if (hit) {
         lastImpactSpeed = velocity.length; // total speed on hit
+        _triggerCameraShake(8.0); // Strong shake on hazard hit
         _finalizeResult(
           title: "HIT HAZARD ❌",
           subtitle: "Collision detected",
@@ -627,17 +718,24 @@ class LanderGame extends FlameGame {
       final impactSpeedValue = velocity.y.abs();
       lastImpactSpeed = impactSpeedValue;
 
-      if (impactSpeedValue < safeLandingSpeed) {
-        // safe ON PAD
+      final isInvincible = practiceConfig?.invincibilityMode ?? false;
+      if (impactSpeedValue < safeLandingSpeed || isInvincible) {
+        // safe ON PAD (or invincible)
+        _triggerCameraShake(2.0); // Gentle shake on safe landing
+        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), impactSpeedValue / safeLandingSpeed);
         _finalizeResult(
           title: "LANDED SAFE ✅",
-          subtitle: "Landing successful",
+          subtitle: isInvincible && impactSpeedValue >= safeLandingSpeed
+              ? "Landing successful (invincibility enabled)"
+              : "Landing successful",
           advice: "Excellent control. Pad touchdown confirmed.",
           awardScore: true,
           landedOnPad: true,
         );
       } else {
         // too fast ON PAD, still a crash
+        _triggerCameraShake(10.0); // Strong shake on crash
+        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
         _finalizeResult(
           title: "CRASHED ❌",
           subtitle: "Hard impact",
@@ -657,17 +755,24 @@ class LanderGame extends FlameGame {
       final impactSpeedValue = velocity.y.abs();
       lastImpactSpeed = impactSpeedValue;
 
-      if (impactSpeedValue < safeLandingSpeed) {
-        // safe OFF PAD
+      final isInvincible = practiceConfig?.invincibilityMode ?? false;
+      if (impactSpeedValue < safeLandingSpeed || isInvincible) {
+        // safe OFF PAD (or invincible)
+        _triggerCameraShake(2.5); // Gentle shake on safe landing
+        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), impactSpeedValue / safeLandingSpeed);
         _finalizeResult(
           title: "LANDED OFF TARGET 🟡",
-          subtitle: "Safe but off-pad",
+          subtitle: isInvincible && impactSpeedValue >= safeLandingSpeed
+              ? "Safe but off-pad (invincibility enabled)"
+              : "Safe but off-pad",
           advice: "Good recovery. Try to reach the cyan pad for full score.",
           awardScore: true,
           landedOnPad: false,
         );
       } else {
         // too fast OFF PAD
+        _triggerCameraShake(10.0); // Strong shake on crash
+        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
         _finalizeResult(
           title: "CRASHED ❌",
           subtitle: "Hard impact",
@@ -771,40 +876,12 @@ class LanderGame extends FlameGame {
 
   @override
   void render(Canvas canvas) {
-    // 1. draw background / ground / components
-    final bgPaint = Paint()..color = const Color(0xFF000010);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
+    // Apply camera shake
+    canvas.save();
+    canvas.translate(_cameraShakeOffset.x, _cameraShakeOffset.y);
 
-    // Initialize stars if not done yet
-    if (!_starsInitialized) {
-      _initializeStars();
-    }
-
-    // Draw animated starfield
-    _renderStarfield(canvas);
-
-    // subtle glow at top
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFF1A1F2A).withOpacity(0.5),
-          const Color(0xFF000010).withOpacity(0.0),
-        ],
-        stops: const [0.0, 0.8],
-      ).createShader(Rect.fromLTWH(0, 0, size.x, size.y * 0.6));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y * 0.6), glowPaint);
-
-    // ground strip
-    final groundPaint = Paint()..color = const Color(0xFF2B2B33);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        0,
-        groundY,
-        size.x,
-        groundHeight,
-      ),
-      groundPaint,
-    );
+    // 1. draw mission-specific background
+    _renderMissionBackground(canvas);
 
     // draw landingPad, lander, hazards, etc.
     super.render(canvas);
@@ -926,6 +1003,9 @@ class LanderGame extends FlameGame {
         horizonPaint,
       );
     }
+
+    // Restore canvas after camera shake
+    canvas.restore();
   }
 
   void _updateHUD() {
@@ -1228,6 +1308,14 @@ class LanderGame extends FlameGame {
         maxSpeed: mission.maxLandingSpeed,
         maxTime: mission.maxTimeSeconds,
       );
+
+      // Stop flight recorder if active
+      if (flightRecorder != null && flightRecorder!.isRecording) {
+        flightRecorder!.stopRecording(
+          successful: playerLandedSafe,
+          finalScore: score.toDouble(),
+        );
+      }
     }
     _aiThruster?.setActive(false);
 
@@ -1314,8 +1402,253 @@ class LanderGame extends FlameGame {
 
   String get resultAdvice => lastAdviceText;
 
+  // ==================== BACKGROUND RENDERING ====================
+
+  void _renderMissionBackground(Canvas canvas) {
+    // Determine background theme based on stage
+    if (mission.stage <= 3) {
+      _renderBasicSpaceBackground(canvas);
+    } else if (mission.stage <= 6) {
+      _renderMoonbaseBackground(canvas);
+    } else if (mission.stage <= 10) {
+      _renderMarsColonyBackground(canvas);
+    } else {
+      _renderDeepSpaceStationBackground(canvas);
+    }
+  }
+
+  void _renderBasicSpaceBackground(Canvas canvas) {
+    // Dark blue-black space
+    final bgPaint = Paint()..color = const Color(0xFF000010);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
+
+    // Initialize and render stars
+    if (!_starsInitialized) _initializeStars();
+    _renderStarfield(canvas);
+
+    // Subtle glow at top
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF1A1F2A).withOpacity(0.5),
+          const Color(0xFF000010).withOpacity(0.0),
+        ],
+        stops: const [0.0, 0.8],
+      ).createShader(Rect.fromLTWH(0, 0, size.x, size.y * 0.6));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y * 0.6), glowPaint);
+
+    // Ground strip - gray rock
+    final groundPaint = Paint()..color = const Color(0xFF2B2B33);
+    canvas.drawRect(Rect.fromLTWH(0, groundY, size.x, groundHeight), groundPaint);
+  }
+
+  void _renderMoonbaseBackground(Canvas canvas) {
+    // Slightly brighter, more structures
+    final bgPaint = Paint()..color = const Color(0xFF0A0F1A);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
+
+    if (!_starsInitialized) _initializeStars();
+    _renderStarfield(canvas);
+
+    // Cyan-tinted glow (moonbase atmosphere)
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF1A2F3A).withOpacity(0.6),
+          const Color(0xFF0A0F1A).withOpacity(0.0),
+        ],
+        stops: const [0.0, 0.8],
+      ).createShader(Rect.fromLTWH(0, 0, size.x, size.y * 0.6));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y * 0.6), glowPaint);
+
+    // Draw moonbase structures in background
+    _renderMoonbaseStructures(canvas);
+
+    // Ground - lighter gray with metal panels
+    final groundPaint = Paint()..color = const Color(0xFF3A3A42);
+    canvas.drawRect(Rect.fromLTWH(0, groundY, size.x, groundHeight), groundPaint);
+
+    // Panel lines on ground
+    final panelPaint = Paint()
+      ..color = const Color(0xFF2A2A32)
+      ..strokeWidth = 2;
+    for (double x = 0; x < size.x; x += 50) {
+      canvas.drawLine(
+        Offset(x, groundY),
+        Offset(x, groundY + groundHeight),
+        panelPaint,
+      );
+    }
+  }
+
+  void _renderMarsColonyBackground(Canvas canvas) {
+    // Reddish Mars atmosphere
+    final bgPaint = Paint()
+      ..shader = ui.Gradient.linear(
+        const ui.Offset(0, 0),
+        ui.Offset(0, size.y),
+        const [
+          Color(0xFF1A0808), // Dark red-black top
+          Color(0xFF2A1010), // Slightly lighter bottom
+        ],
+      );
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
+
+    if (!_starsInitialized) _initializeStars();
+    _renderStarfield(canvas);
+
+    // Warm reddish glow
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF3A1A1A).withOpacity(0.7),
+          const Color(0xFF1A0808).withOpacity(0.0),
+        ],
+        stops: const [0.0, 0.8],
+      ).createShader(Rect.fromLTWH(0, 0, size.x, size.y * 0.6));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y * 0.6), glowPaint);
+
+    // Draw distant Mars mountains
+    _renderMarsianTerrain(canvas);
+
+    // Ground - red Martian soil
+    final groundPaint = Paint()
+      ..shader = ui.Gradient.linear(
+        ui.Offset(0, groundY),
+        ui.Offset(0, groundY + groundHeight),
+        const [
+          Color(0xFF8B4513), // Sandy brown
+          Color(0xFF6B3413), // Darker rust
+        ],
+      );
+    canvas.drawRect(Rect.fromLTWH(0, groundY, size.x, groundHeight), groundPaint);
+  }
+
+  void _renderDeepSpaceStationBackground(Canvas canvas) {
+    // Very dark, deep space
+    final bgPaint = Paint()..color = const Color(0xFF000005);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
+
+    if (!_starsInitialized) _initializeStars();
+    _renderStarfield(canvas);
+
+    // Purple nebula glow
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF2A1A3A).withOpacity(0.5),
+          const Color(0xFF000005).withOpacity(0.0),
+        ],
+        stops: const [0.0, 0.8],
+      ).createShader(Rect.fromLTWH(size.x * 0.7, size.y * 0.2, size.x * 0.8, size.y * 0.8));
+    canvas.drawCircle(
+      Offset(size.x * 0.7, size.y * 0.2),
+      size.x * 0.5,
+      glowPaint,
+    );
+
+    // Draw space station structure in background
+    _renderSpaceStationStructures(canvas);
+
+    // Ground - metallic space station platform
+    final groundPaint = Paint()
+      ..shader = ui.Gradient.linear(
+        ui.Offset(0, groundY),
+        ui.Offset(0, groundY + groundHeight),
+        const [
+          Color(0xFF4A4A5A), // Metallic gray
+          Color(0xFF2A2A3A), // Darker
+        ],
+      );
+    canvas.drawRect(Rect.fromLTWH(0, groundY, size.x, groundHeight), groundPaint);
+
+    // Tech grid lines
+    final gridPaint = Paint()
+      ..color = const Color(0xFF00E0FF).withOpacity(0.3)
+      ..strokeWidth = 1;
+    for (double x = 0; x < size.x; x += 30) {
+      canvas.drawLine(
+        Offset(x, groundY),
+        Offset(x, groundY + groundHeight),
+        gridPaint,
+      );
+    }
+  }
+
+  void _renderMoonbaseStructures(Canvas canvas) {
+    // Draw simple rectangular structures in the background
+    final structurePaint = Paint()..color = const Color(0xFF2A3540).withOpacity(0.6);
+
+    // Left structure
+    canvas.drawRect(
+      Rect.fromLTWH(size.x * 0.1, groundY - 60, 40, 60),
+      structurePaint,
+    );
+
+    // Right structure
+    canvas.drawRect(
+      Rect.fromLTWH(size.x * 0.75, groundY - 80, 50, 80),
+      structurePaint,
+    );
+
+    // Add antenna lights
+    final lightPaint = Paint()..color = const Color(0xFF00E0FF);
+    canvas.drawCircle(Offset(size.x * 0.1 + 20, groundY - 65), 2, lightPaint);
+    canvas.drawCircle(Offset(size.x * 0.75 + 25, groundY - 85), 2, lightPaint);
+  }
+
+  void _renderMarsianTerrain(Canvas canvas) {
+    // Draw distant mountains/hills
+    final mountainPaint = Paint()..color = const Color(0xFF5A2A1A).withOpacity(0.4);
+
+    final path = Path();
+    path.moveTo(0, groundY);
+    path.lineTo(size.x * 0.2, groundY - 40);
+    path.lineTo(size.x * 0.4, groundY - 80);
+    path.lineTo(size.x * 0.6, groundY - 50);
+    path.lineTo(size.x * 0.8, groundY - 100);
+    path.lineTo(size.x, groundY - 60);
+    path.lineTo(size.x, groundY);
+    path.close();
+
+    canvas.drawPath(path, mountainPaint);
+  }
+
+  void _renderSpaceStationStructures(Canvas canvas) {
+    // Draw space station beams and structures
+    final beamPaint = Paint()
+      ..color = const Color(0xFF3A4A5A).withOpacity(0.5)
+      ..strokeWidth = 3;
+
+    // Vertical beams
+    canvas.drawLine(
+      Offset(size.x * 0.2, 0),
+      Offset(size.x * 0.2, groundY),
+      beamPaint,
+    );
+    canvas.drawLine(
+      Offset(size.x * 0.8, 0),
+      Offset(size.x * 0.8, groundY),
+      beamPaint,
+    );
+
+    // Horizontal beam
+    canvas.drawLine(
+      Offset(0, groundY - 100),
+      Offset(size.x, groundY - 100),
+      beamPaint,
+    );
+
+    // Add glowing nodes
+    final nodePaint = Paint()
+      ..color = const Color(0xFF00E0FF)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3);
+    canvas.drawCircle(Offset(size.x * 0.2, groundY - 100), 3, nodePaint);
+    canvas.drawCircle(Offset(size.x * 0.8, groundY - 100), 3, nodePaint);
+  }
+
   // ==================== STARFIELD BACKGROUND ====================
-  
+
   void _initializeStars() {
     final random = math.Random(42); // Fixed seed for consistent starfield
     _stars.clear();

@@ -23,9 +23,17 @@ class Thruster extends PositionComponent {
   final double baseSize;
   final _rand = Random();
 
+  // Dynamic thrust intensity (0.0 to 1.0)
+  double thrustIntensity = 1.0;
+
   /// Call to toggle the thruster on/off.
   void setActive(bool v) => active = v;
-  
+
+  /// Set thrust intensity (0.0 = minimal, 1.0 = maximum)
+  void setIntensity(double intensity) {
+    thrustIntensity = intensity.clamp(0.0, 1.0);
+  }
+
   /// Check if thruster is currently active
   bool get isActive => active;
 
@@ -34,8 +42,12 @@ class Thruster extends PositionComponent {
     super.update(dt);
     if (!active) return;
     _timer += dt;
-    while (_timer >= spawnEvery) {
-      _timer -= spawnEvery;
+
+    // Adjust spawn rate based on intensity (higher intensity = more particles)
+    final adjustedSpawnEvery = spawnEvery / (0.5 + thrustIntensity * 0.5);
+
+    while (_timer >= adjustedSpawnEvery) {
+      _timer -= adjustedSpawnEvery;
       _emitOne();
     }
   }
@@ -47,10 +59,12 @@ class Thruster extends PositionComponent {
     final ang = (_rand.nextDouble() - 0.5) * spread * 2;
     final rotated = dir..rotate(ang);
 
-    final speed = baseSpeed * (0.85 + _rand.nextDouble() * 0.3);
-    final life = 0.20 + _rand.nextDouble() * 0.12;
-    final size = baseSize * (0.85 + _rand.nextDouble() * 0.4);
-    final startOpacity = 0.85;
+    // Scale particle properties based on thrust intensity
+    final intensityScale = 0.6 + thrustIntensity * 0.4; // 0.6 to 1.0 range
+    final speed = baseSpeed * intensityScale * (0.85 + _rand.nextDouble() * 0.3);
+    final life = (0.20 + _rand.nextDouble() * 0.12) * (0.8 + thrustIntensity * 0.2);
+    final size = baseSize * intensityScale * (0.85 + _rand.nextDouble() * 0.4);
+    final startOpacity = 0.7 + thrustIntensity * 0.15; // Brighter at higher intensity
     final endOpacity = 0.0;
 
     final puff = AcceleratedParticle(
@@ -66,15 +80,24 @@ class Thruster extends PositionComponent {
         renderer: (canvas, particle) {
           final t = particle.progress; // 0..1
           final r = size * (1.0 + 1.5 * t); // grow a bit
+
+          // Color varies with intensity: more cyan at low, more orange at high
+          final cyanAmount = 1.0 - thrustIntensity * 0.3;
+          final orangeAmount = thrustIntensity;
+
           final paint = Paint()
-            ..color = const Color(0xFF00E0FF)
-                .withOpacity(startOpacity * (1 - t) + endOpacity * t);
+            ..color = Color.lerp(
+              const Color(0xFF00E0FF), // Cyan
+              const Color(0xFFFF8C00), // Orange
+              orangeAmount * 0.4,
+            )!.withOpacity(startOpacity * (1 - t) + endOpacity * t);
           canvas.drawCircle(Offset.zero, r, paint);
 
-          // warm core
+          // warm core - brighter and larger at higher intensity
+          final coreOpacity = (1 - t) * (0.5 + thrustIntensity * 0.3);
           final core = Paint()
-            ..color = const Color(0xFFFFE08A).withOpacity((1 - t) * 0.7);
-          canvas.drawCircle(Offset.zero, r * 0.4, core);
+            ..color = const Color(0xFFFFE08A).withOpacity(coreOpacity);
+          canvas.drawCircle(Offset.zero, r * (0.3 + thrustIntensity * 0.2), core);
         },
       ),
     );

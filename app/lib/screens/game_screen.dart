@@ -4,15 +4,22 @@ import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
 import '../models/medal.dart';
+import '../models/practice_config.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
 
 class GameScreen extends StatefulWidget {
   final MissionConfig mission;
-  final bool aiChallengeMode; // NEW
+  final bool aiChallengeMode;
+  final PracticeConfig? practiceConfig; // NEW: Practice mode configuration
 
-  const GameScreen({super.key, required this.mission, this.aiChallengeMode = false});
+  const GameScreen({
+    super.key,
+    required this.mission,
+    this.aiChallengeMode = false,
+    this.practiceConfig,
+  });
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -28,7 +35,8 @@ class _GameScreenState extends State<GameScreen> {
     super.initState();
     game = LanderGame(
       mission: widget.mission,
-      aiChallengeMode: widget.aiChallengeMode, // NEW
+      aiChallengeMode: widget.aiChallengeMode,
+      practiceConfig: widget.practiceConfig, // NEW: Pass practice config
       onMissionEnd: () {
         // Player landed/crashed. Mission is finished.
         setState(() {

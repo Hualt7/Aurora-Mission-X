@@ -10,6 +10,7 @@ import 'settings_screen.dart';
 import 'leaderboard_screen.dart';
 import 'ar_screen.dart';
 import 'ai_training_theater_screen.dart';
+import 'practice_mode_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
@@ -156,6 +157,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         onTap: () {
                           HapticUtils.selection();
                           pushFade(context, const LeaderboardScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'PRACTICE MODE',
+                        icon: Icons.tune,
+                        filled: false,
+                        gradientColors: const [Color(0xFF00FF88), Color(0xFF00CC66)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const PracticeModeScreen());
                         },
                       ),
 
