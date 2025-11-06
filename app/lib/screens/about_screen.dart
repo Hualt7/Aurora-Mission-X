@@ -159,7 +159,7 @@ class AboutScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'The training program follows a progressive 7-stage curriculum, each meticulously designed to build mission-critical competencies:\n',
+                              'The training program follows a progressive 14-stage curriculum, each meticulously designed to build mission-critical competencies:\n',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 13,
@@ -310,13 +310,20 @@ class AboutScreen extends StatelessWidget {
 
   List<String> _getBulletPoints() {
     return [
-      'Stage 1: Controlled Descent — Master thrust management and vertical velocity control',
-      'Stage 2: Rotation Stability — Achieve precise angular control and orientation',
-      'Stage 3: Precision Landing — Execute pinpoint touchdowns on designated pads',
-      'Stage 4: Fuel Conservation — Optimize thrust efficiency under resource constraints',
-      'Stage 5: Hazard Navigation — Identify and avoid surface obstacles in real-time',
-      'Stage 6: Wind Compensation — Correct for atmospheric drift and lateral forces',
-      'Stage 7: Night Operations — Navigate using instruments and limited visibility',
+      'Stage 1: Basic Descent — Master thrust management and vertical velocity control',
+      'Stage 2: Rotation Control — Achieve precise angular control and orientation',
+      'Stage 3: Low Fuel Survival — Execute landings with minimal fuel reserves',
+      'Stage 4: Hazard Dodge — Navigate around debris and obstacles',
+      'Stage 5: Wind Drift Compensation — Correct for atmospheric drift and lateral forces',
+      'Stage 6: Night Landing — Navigate using instruments and limited visibility',
+      'Stage 7: Horizontal Transit — Fly from one pad to another',
+      'Stage 8: The Long Haul — Epic journey across vast distances (UNLIMITED FUEL)',
+      'Stage 9: Sky Fortress Descent — Launch from high altitude through hazards (UNLIMITED FUEL)',
+      'Stage 10: Valley Runner — Navigate low-altitude terrain (UNLIMITED FUEL)',
+      'Stage 11: Tower Climb — Vertical ascent against gravity and wind (UNLIMITED FUEL)',
+      'Stage 12: Crater Crossing — Traverse deep basins with crosswinds (UNLIMITED FUEL)',
+      'Stage 13: Midnight Express — Full-map night flight (UNLIMITED FUEL)',
+      'Stage 14: Gauntlet Run — Ultimate test with all challenges combined (UNLIMITED FUEL)',
     ];
   }
 }

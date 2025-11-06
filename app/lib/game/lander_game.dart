@@ -48,6 +48,7 @@ class LanderGame extends FlameGame {
   late PositionComponent lander;
   PositionComponent? aiLander;
   late RectangleComponent landingPad;
+  RectangleComponent? startPad; // Start pad for stages 7+ (visual only, no collision)
   
   // Sprite references (for when using sprites)
   Sprite? _userLanderSprite;
@@ -296,16 +297,52 @@ class LanderGame extends FlameGame {
     groundY = size.y - uiControlHeight - groundHeight;
     padY = groundY - landingPadHeight;
 
+    // Create START PAD if this is a two-pad stage (stages 7+)
+    if (mission.startX != null && mission.startY != null) {
+      final double startPadX = (size.x * mission.startX!) - landingPadWidth / 2;
+      final double startPadY = size.y * mission.startY!;
+
+      startPad = RectangleComponent(
+        position: Vector2(startPadX, startPadY),
+        size: Vector2(landingPadWidth, landingPadHeight),
+        paint: Paint()
+          ..shader = ui.Gradient.linear(
+            const ui.Offset(0, 0),
+            ui.Offset(0, landingPadHeight.toDouble()),
+            const [
+              Color(0xFF00FF88), // green glow edge (start pad)
+              Color(0xFF003B30), // darker green core
+            ],
+          ),
+      );
+
+      if (isNight) {
+        startPad!.paint = Paint()
+          ..shader = ui.Gradient.radial(
+            ui.Offset(startPad!.size.x / 2, startPad!.size.y / 2),
+            landingPadWidth * 1.2,
+            const [
+              Color(0xFF00FF88),   // bright green core
+              Color(0x5500FF88),   // softer green halo
+              Color(0x0000FF88),   // fade to transparent
+            ],
+            [0.0, 0.4, 1.0],
+          );
+      }
+
+      add(startPad!);
+    }
+
     // Calculate landing pad position (use custom position or default)
-    final double padX = mission.landingPadX != null 
+    final double padX = mission.landingPadX != null
         ? (size.x * mission.landingPadX!) - landingPadWidth / 2
         : size.x / 2 - landingPadWidth / 2;
-    
+
     final double customPadY = mission.landingPadY != null
         ? size.y * mission.landingPadY!
         : padY;
 
-    // Create landing pad
+    // Create DESTINATION/LANDING PAD (cyan - the target)
     landingPad = RectangleComponent(
       position: Vector2(padX, customPadY),
       size: Vector2(landingPadWidth, landingPadHeight),
@@ -395,10 +432,13 @@ class LanderGame extends FlameGame {
       // Still update HUD and consume fuel when thrusting
       _updateHUD();
       
-      // Consume fuel when thruster is active in demo
+      // Consume fuel when thruster is active in demo (except for unlimited fuel stages)
       if (_playerThruster != null && _playerThruster!.isActive && fuel > 0) {
-        fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
-        
+        // Stage 8+ has unlimited fuel, don't consume
+        if (mission.stage < 8) {
+          fuel = (fuel - fuelConsumption * dt).clamp(0, mission.startingFuel);
+        }
+
         // Turn off thruster if fuel reaches 0
         if (fuel <= 0) {
           _playerThruster!.setActive(false);
@@ -459,13 +499,16 @@ class LanderGame extends FlameGame {
     if (inputEnabled) {
       final desiredThrust = thrustPressed && fuel > 0 ? thrustForce : 0.0;
       _thrustCurrent = ui.lerpDouble(_thrustCurrent, desiredThrust, 0.18)!;
-      
+
       if (_thrustCurrent > 1.0) {
         final thrustX = -_thrustCurrent * math.sin(rotationAngle);
         final thrustY = -_thrustCurrent * math.cos(rotationAngle);
         velocity.x += thrustX * dt;
         velocity.y += thrustY * dt;
-        fuel = (fuel - fuelConsumption * dt).clamp(0, 100);
+        // Stage 8+ has unlimited fuel, don't consume
+        if (mission.stage < 8) {
+          fuel = (fuel - fuelConsumption * dt).clamp(0, mission.startingFuel);
+        }
       }
     }
     
