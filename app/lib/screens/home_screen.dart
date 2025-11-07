@@ -13,6 +13,7 @@ import 'ai_training_theater_screen.dart';
 import 'practice_mode_screen.dart';
 import 'tutorial_game_screen.dart';
 import 'replay_library_screen.dart';
+import 'achievements_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
@@ -333,6 +334,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         onTap: () {
                           HapticUtils.selection();
                           pushFade(context, const ReplayLibraryScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'ACHIEVEMENTS',
+                        icon: Icons.emoji_events,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFFD700), Color(0xFFFF8800)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const AchievementsScreen());
                         },
                       ),
 

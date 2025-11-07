@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
 import '../models/flight_recording.dart';
+import '../models/achievement.dart';
+import '../models/lander_skin.dart';
 import 'leaderboard_store.dart';
 
 /// Service for managing mission progression and medals using SharedPreferences
@@ -12,13 +14,19 @@ class ProgressionStore {
   static const _kAIBattleStats = 'ai_battle_stats_v1';
   static const _kTutorialCompleted = 'tutorial_completed';
   static const _kReplayLibrary = 'replay_library_v1';
+  static const _kAchievements = 'achievements_v1';
+  static const _kSkins = 'skins_v1';
+  static const _kSelectedSkin = 'selected_skin';
 
   // In-memory cache
   static final Map<int, MissionStats> _missionCache = {};
   static final Map<int, AIBattleStats> _aiBattleCache = {};
   static final Map<int, List<FlightRecording>> _replayCache = {};
+  static final Map<AchievementType, AchievementProgress> _achievementCache = {};
+  static final Map<LanderSkinType, SkinUnlockData> _skinCache = {};
   static bool _isLoaded = false;
   static bool _tutorialCompleted = false;
+  static LanderSkinType _selectedSkin = LanderSkinType.default_;
 
   // Replay storage limit per stage
   static const int _maxReplaysPerStage = 3;
@@ -80,6 +88,59 @@ class ProgressionStore {
       }
     }
 
+    // Load achievements
+    final achievementJson = prefs.getString(_kAchievements);
+    if (achievementJson != null) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(achievementJson);
+        _achievementCache.clear();
+        data.forEach((key, value) {
+          final type = AchievementType.values[int.parse(key)];
+          _achievementCache[type] = AchievementProgress.fromJson(value);
+        });
+      } catch (e) {
+        print('Error loading achievements: $e');
+      }
+    } else {
+      // Initialize all achievements with 0 progress
+      for (final type in AchievementType.values) {
+        _achievementCache[type] = AchievementProgress(
+          type: type,
+          currentCount: 0,
+          unlocked: false,
+        );
+      }
+    }
+
+    // Load skins
+    final skinJson = prefs.getString(_kSkins);
+    if (skinJson != null) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(skinJson);
+        _skinCache.clear();
+        data.forEach((key, value) {
+          final type = LanderSkinType.values[int.parse(key)];
+          _skinCache[type] = SkinUnlockData.fromJson(value);
+        });
+      } catch (e) {
+        print('Error loading skins: $e');
+      }
+    } else {
+      // Initialize all skins as locked except default
+      for (final type in LanderSkinType.values) {
+        _skinCache[type] = SkinUnlockData(
+          type: type,
+          unlocked: type == LanderSkinType.default_,
+        );
+      }
+    }
+
+    // Load selected skin
+    final selectedSkinIndex = prefs.getInt(_kSelectedSkin);
+    if (selectedSkinIndex != null) {
+      _selectedSkin = LanderSkinType.values[selectedSkinIndex];
+    }
+
     _isLoaded = true;
   }
 
@@ -107,6 +168,23 @@ class ProgressionStore {
       replayData[stage.toString()] = replays.map((r) => r.toJson()).toList();
     });
     await prefs.setString(_kReplayLibrary, jsonEncode(replayData));
+
+    // Save achievements
+    final achievementData = <String, dynamic>{};
+    _achievementCache.forEach((type, progress) {
+      achievementData[type.index.toString()] = progress.toJson();
+    });
+    await prefs.setString(_kAchievements, jsonEncode(achievementData));
+
+    // Save skins
+    final skinData = <String, dynamic>{};
+    _skinCache.forEach((type, unlockData) {
+      skinData[type.index.toString()] = unlockData.toJson();
+    });
+    await prefs.setString(_kSkins, jsonEncode(skinData));
+
+    // Save selected skin
+    await prefs.setInt(_kSelectedSkin, _selectedSkin.index);
   }
 
   // ========== MISSION PROGRESSION ==========
@@ -445,7 +523,115 @@ class ProgressionStore {
     await _save();
     print('🗑️ Replay library cleared');
   }
+
+  // ========== ACHIEVEMENTS ==========
+
+  /// Get achievement progress
+  static AchievementProgress getAchievementProgress(AchievementType type) {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _achievementCache[type] ?? AchievementProgress(
+      type: type,
+      currentCount: 0,
+      unlocked: false,
+    );
+  }
+
+  /// Get all achievement progress
+  static Map<AchievementType, AchievementProgress> getAllAchievements() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return Map.unmodifiable(_achievementCache);
+  }
+
+  /// Increment achievement progress
+  static Future<bool> incrementAchievement(AchievementType type, {int amount = 1}) async {
+    if (!_isLoaded) await load();
+
+    final current = getAchievementProgress(type);
+    if (current.unlocked) return false; // Already unlocked
+
+    final achievement = Achievement.getAchievement(type);
+    final newCount = current.currentCount + amount;
+    final nowUnlocked = newCount >= achievement.targetCount;
+
+    _achievementCache[type] = AchievementProgress(
+      type: type,
+      currentCount: newCount.clamp(0, achievement.targetCount),
+      unlocked: nowUnlocked,
+    );
+
+    await _save();
+
+    if (nowUnlocked && !current.unlocked) {
+      print('🏆 Achievement Unlocked: ${achievement.title}');
+      return true; // Newly unlocked
+    }
+
+    return false;
+  }
+
+  /// Get unlocked achievement count
+  static int getUnlockedCount() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _achievementCache.values.where((p) => p.unlocked).length;
+  }
+
+  // ========== SKINS ==========
+
+  /// Get skin unlock status
+  static SkinUnlockData getSkinData(LanderSkinType type) {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _skinCache[type] ?? SkinUnlockData(type: type, unlocked: false);
+  }
+
+  /// Get all skins
+  static Map<LanderSkinType, SkinUnlockData> getAllSkins() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return Map.unmodifiable(_skinCache);
+  }
+
+  /// Get selected skin
+  static LanderSkinType getSelectedSkin() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _selectedSkin;
+  }
+
+  /// Select a skin (must be unlocked)
+  static Future<void> selectSkin(LanderSkinType type) async {
+    if (!_isLoaded) await load();
+
+    final skinData = getSkinData(type);
+    if (!skinData.unlocked) {
+      throw StateError('Cannot select locked skin: $type');
+    }
+
+    _selectedSkin = type;
+    await _save();
+    print('🎨 Skin selected: $type');
+  }
+
+  /// Unlock a skin
+  static Future<void> unlockSkin(LanderSkinType type) async {
+    if (!_isLoaded) await load();
+
+    _skinCache[type] = SkinUnlockData(type: type, unlocked: true);
+    await _save();
+    print('🎨 Skin unlocked: $type');
+  }
 }
+
+
 
 /// Statistics for AI battle mode
 class AIBattleStats {
