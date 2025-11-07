@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flame/components.dart';
 import 'dart:math' as math;
 import '../theme/aurora_theme.dart';
 import '../widgets/aurora_background.dart';
@@ -272,7 +273,22 @@ class FlightPathPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (path.isEmpty) return;
+    if (path.isEmpty) {
+      // Draw "No path data" message
+      final textPainter = TextPainter(
+        text: const TextSpan(
+          text: 'No flight path data',
+          style: TextStyle(color: Colors.white60, fontSize: 14),
+        ),
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(
+        canvas,
+        Offset((size.width - textPainter.width) / 2, (size.height - textPainter.height) / 2),
+      );
+      return;
+    }
 
     // Find bounds
     double minX = path.first.x;
@@ -288,9 +304,9 @@ class FlightPathPainter extends CustomPainter {
     }
 
     // Add padding
-    final padding = 20.0;
-    final rangeX = maxX - minX;
-    final rangeY = maxY - minY;
+    final padding = 40.0;
+    final rangeX = math.max(maxX - minX, 1.0); // Prevent division by zero
+    final rangeY = math.max(maxY - minY, 1.0); // Prevent division by zero
 
     // Draw path
     final pathPaint = Paint()
@@ -339,8 +355,9 @@ class FuelGraphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (frames.isEmpty) return;
 
-    final padding = 20.0;
-    final graphWidth = size.width - 2 * padding;
+    final padding = 40.0;
+    final rightPadding = 20.0;
+    final graphWidth = size.width - padding - rightPadding;
     final graphHeight = size.height - 2 * padding;
 
     // Draw axes
@@ -348,9 +365,17 @@ class FuelGraphPainter extends CustomPainter {
       ..color = Colors.white.withOpacity(0.3)
       ..strokeWidth = 1;
 
+    // Y-axis
+    canvas.drawLine(
+      Offset(padding, padding),
+      Offset(padding, size.height - padding),
+      axisPaint,
+    );
+
+    // X-axis
     canvas.drawLine(
       Offset(padding, size.height - padding),
-      Offset(size.width - padding, size.height - padding),
+      Offset(size.width - rightPadding, size.height - padding),
       axisPaint,
     );
 
@@ -389,8 +414,9 @@ class SpeedGraphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (frames.isEmpty) return;
 
-    final padding = 20.0;
-    final graphWidth = size.width - 2 * padding;
+    final padding = 40.0;
+    final rightPadding = 20.0;
+    final graphWidth = size.width - padding - rightPadding;
     final graphHeight = size.height - 2 * padding;
 
     // Find max speed
@@ -405,9 +431,17 @@ class SpeedGraphPainter extends CustomPainter {
       ..color = Colors.white.withOpacity(0.3)
       ..strokeWidth = 1;
 
+    // Y-axis
+    canvas.drawLine(
+      Offset(padding, padding),
+      Offset(padding, size.height - padding),
+      axisPaint,
+    );
+
+    // X-axis
     canvas.drawLine(
       Offset(padding, size.height - padding),
-      Offset(size.width - padding, size.height - padding),
+      Offset(size.width - rightPadding, size.height - padding),
       axisPaint,
     );
 

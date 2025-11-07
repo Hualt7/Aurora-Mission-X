@@ -203,7 +203,7 @@ class AboutScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             const Text(
                               'Each stage introduces authentic mission parameters: limited fuel reserves, real-time telemetry, environmental hazards, and dynamic weather conditions. '
-                              'Cadets receive instant AI-powered feedback from AURORA, our Gemini-powered training assistant, ensuring rapid skill development.\n\n'
+                              'Cadets receive instant AI-powered feedback from Aurora AI, our intelligent training assistant, ensuring rapid skill development.\n\n'
                               'Upon completion, pilots face the ultimate test: an AI vs Human landing challenge powered by reinforcement learning algorithms, '
                               'demonstrating their mastery against an intelligent autonomous system trained on thousands of simulated landings.',
                               style: TextStyle(
@@ -258,7 +258,7 @@ class AboutScreen extends StatelessWidget {
                               'Hoor Salman\n'
                               'Computer Engineering — United Arab Emirates University\n\n'
                               'AI Assistant: AURORA\n'
-                              'Powered by Google Gemini 2.5 Flash',
+                              'This app is powered by Gemini.',
                               style: TextStyle(
                                 fontFamily: 'Orbitron',
                                 fontSize: 13,

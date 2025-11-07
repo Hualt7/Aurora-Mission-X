@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
@@ -13,14 +13,16 @@ class ReplayGame extends FlameGame {
   late final MissionConfig mission;
 
   // Replay state
-  double currentTime = 0.0;
+  double _currentPlaybackTime = 0.0;
   int currentFrameIndex = 0;
   bool isPlaying = false;
   double playbackSpeed = 1.0;
 
+  double get currentPlaybackTime => _currentPlaybackTime;
+
   // Notifiers for UI
   final ValueNotifier<double> progressNotifier = ValueNotifier(0.0);
-  final ValueNotifier<Set<String>> currentInputsNotifier = ValueNotifier({});
+  final ValueNotifier<Set<String>> currentInputsNotifier = ValueNotifier(<String>{});
 
   // Components
   late PositionComponent lander;
@@ -41,13 +43,26 @@ class ReplayGame extends FlameGame {
     // Calculate layout
     groundY = size.y - uiControlHeight - groundHeight;
 
-    // Create lander
+    // Create lander (cyan with visible border)
     lander = RectangleComponent(
       position: Vector2.zero(),
       size: Vector2(40, 40),
-      paint: Paint()..color = const Color(0xFFFFFFFF),
+      paint: ui.Paint()
+        ..color = const Color(0xFF00E0FF)
+        ..style = ui.PaintingStyle.fill,
     );
     add(lander);
+
+    // Add border/outline for better visibility (as child of lander)
+    final landerBorder = RectangleComponent(
+      position: Vector2.zero(),
+      size: Vector2(40, 40),
+      paint: ui.Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    lander.add(landerBorder);
 
     // Create landing pad
     final double padX = mission.landingPadX != null
@@ -61,10 +76,10 @@ class ReplayGame extends FlameGame {
     landingPad = RectangleComponent(
       position: Vector2(padX, padY),
       size: Vector2(landingPadWidth, landingPadHeight),
-      paint: Paint()
-        ..shader = Gradient.linear(
-          const Offset(0, 0),
-          Offset(0, landingPadHeight),
+      paint: ui.Paint()
+        ..shader = ui.Gradient.linear(
+          const ui.Offset(0, 0),
+          ui.Offset(0, landingPadHeight),
           const [
             Color(0xFF00E0FF), // cyan glow edge
             Color(0xFF003B47), // darker inner core
@@ -101,22 +116,22 @@ class ReplayGame extends FlameGame {
     if (!isPlaying || recording.frames.isEmpty) return;
 
     // Advance time with playback speed
-    currentTime += dt * playbackSpeed;
+    _currentPlaybackTime += dt * playbackSpeed;
 
     // Find current frame
     while (currentFrameIndex < recording.frames.length - 1 &&
-        recording.frames[currentFrameIndex + 1].timestamp <= currentTime) {
+        recording.frames[currentFrameIndex + 1].timestamp <= _currentPlaybackTime) {
       currentFrameIndex++;
       _applyFrame(recording.frames[currentFrameIndex]);
     }
 
     // Update progress
-    progressNotifier.value = currentTime / recording.duration;
+    progressNotifier.value = _currentPlaybackTime / recording.duration;
 
     // Check if replay finished
-    if (currentTime >= recording.duration) {
+    if (_currentPlaybackTime >= recording.duration) {
       isPlaying = false;
-      currentTime = recording.duration;
+      _currentPlaybackTime = recording.duration;
       progressNotifier.value = 1.0;
     }
 
@@ -138,15 +153,15 @@ class ReplayGame extends FlameGame {
   }
 
   @override
-  void render(Canvas canvas) {
+  void render(ui.Canvas canvas) {
     // Background
-    final bgPaint = Paint()..color = const Color(0xFF000010);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
+    final bgPaint = ui.Paint()..color = const Color(0xFF000010);
+    canvas.drawRect(ui.Rect.fromLTWH(0, 0, size.x, size.y), bgPaint);
 
     // Ground
-    final groundPaint = Paint()..color = const Color(0xFF2B2B33);
+    final groundPaint = ui.Paint()..color = const Color(0xFF2B2B33);
     canvas.drawRect(
-      Rect.fromLTWH(0, groundY, size.x, groundHeight),
+      ui.Rect.fromLTWH(0, groundY, size.x, groundHeight),
       groundPaint,
     );
 
@@ -163,7 +178,7 @@ class ReplayGame extends FlameGame {
   }
 
   void restart() {
-    currentTime = 0.0;
+    _currentPlaybackTime = 0.0;
     currentFrameIndex = 0;
     progressNotifier.value = 0.0;
     if (recording.frames.isNotEmpty) {

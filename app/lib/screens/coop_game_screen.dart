@@ -308,22 +308,22 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
   }
 
   Widget _buildThrustButton({required bool isPlayer1}) {
-    return GestureDetector(
-      onTapDown: (_) {
+    return Listener(
+      onPointerDown: (_) {
         if (isPlayer1) {
           _game.player1ThrustPressed = true;
         } else {
           _game.player2ThrustPressed = true;
         }
       },
-      onTapUp: (_) {
+      onPointerUp: (_) {
         if (isPlayer1) {
           _game.player1ThrustPressed = false;
         } else {
           _game.player2ThrustPressed = false;
         }
       },
-      onTapCancel: () {
+      onPointerCancel: (_) {
         if (isPlayer1) {
           _game.player1ThrustPressed = false;
         } else {
@@ -348,8 +348,8 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
   }
 
   Widget _buildRotationButton({required bool isLeft, required bool isPlayer1}) {
-    return GestureDetector(
-      onTapDown: (_) {
+    return Listener(
+      onPointerDown: (_) {
         if (isPlayer1) {
           if (isLeft) {
             _game.player1LeftPressed = true;
@@ -364,7 +364,7 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
           }
         }
       },
-      onTapUp: (_) {
+      onPointerUp: (_) {
         if (isPlayer1) {
           if (isLeft) {
             _game.player1LeftPressed = false;
@@ -379,7 +379,7 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
           }
         }
       },
-      onTapCancel: () {
+      onPointerCancel: (_) {
         if (isPlayer1) {
           if (isLeft) {
             _game.player1LeftPressed = false;

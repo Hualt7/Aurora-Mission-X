@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
 import '../theme/aurora_theme.dart';
-import '../widgets/aurora_background.dart';
-import '../widgets/glass_button.dart';
 import '../models/flight_recording.dart';
 import '../game/replay_game.dart';
 
@@ -160,7 +158,7 @@ class _ReplayViewerScreenState extends State<ReplayViewerScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${(progress * 100).toStringAsFixed(0)}% - ${(game.currentTime).toStringAsFixed(1)}s / ${widget.recording.duration.toStringAsFixed(1)}s',
+                                '${(progress * 100).toStringAsFixed(0)}% - ${(game.currentPlaybackTime).toStringAsFixed(1)}s / ${widget.recording.duration.toStringAsFixed(1)}s',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 12,

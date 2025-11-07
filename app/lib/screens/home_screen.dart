@@ -138,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               const SizedBox(height: 16),
               const Text(
-                'I\'m AURORA, your AI co-pilot.\n\nWould you like to complete a quick flight training tutorial?',
+                'I\'m AURORA, your Aurora AI assistant.\n\nWould you like to complete a quick flight training tutorial?',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 16,
@@ -277,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         textAlign: TextAlign.center,
                       ),
 
-                      const Spacer(flex: 3),
+                      const Spacer(flex: 1),
 
                       AnimatedBuilder(
                         animation: _pulseCtrl,

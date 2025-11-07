@@ -12,6 +12,7 @@ import '../models/practice_config.dart';
 import '../models/lander_skin.dart';
 import '../models/daily_challenge.dart';
 import '../models/coop_config.dart';
+import '../models/flight_recording.dart';
 import '../services/progression_store.dart';
 import '../services/challenge_manager.dart';
 import '../services/sfx_service.dart';

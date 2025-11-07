@@ -30,7 +30,7 @@ class ArControlSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final bottomInset = media.viewPadding.bottom;
-    final maxSheetHeight = math.min(220.0, media.size.height * 0.30);
+    final maxSheetHeight = math.min(260.0, media.size.height * 0.35);
     return Container(
       constraints: BoxConstraints(
         maxHeight: maxSheetHeight,
@@ -43,15 +43,16 @@ class ArControlSheet extends StatelessWidget {
           width: 1,
         ),
       ),
-      padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset * 0.6 : 10),
+      padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset : 10),
       clipBehavior: Clip.hardEdge,
       child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Drag handle
             Container(
-              margin: const EdgeInsets.only(top: 8),
+              margin: const EdgeInsets.only(top: 6),
               width: 40,
               height: 4,
               decoration: BoxDecoration(
@@ -59,8 +60,8 @@ class ArControlSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            
-            const SizedBox(height: 12),
+
+            const SizedBox(height: 8),
             
             // Status indicators
             Padding(
@@ -83,9 +84,9 @@ class ArControlSheet extends StatelessWidget {
                 ],
               ),
             ),
-            
-            const SizedBox(height: 12),
-            
+
+            const SizedBox(height: 8),
+
             // Control buttons
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -111,9 +112,9 @@ class ArControlSheet extends StatelessWidget {
                 ],
               ),
             ),
-            
-            const SizedBox(height: 12),
-            
+
+            const SizedBox(height: 8),
+
             // Nearby hotspots list
             if (nearbyHotspots.isNotEmpty) ...[
               const Padding(
@@ -131,9 +132,9 @@ class ArControlSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               SizedBox(
-                height: 60,
+                height: 55,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -149,10 +150,10 @@ class ArControlSheet extends StatelessWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
             ],
-            
-            const SizedBox(height: 8),
+
+            const SizedBox(height: 4),
           ],
         ),
       ),

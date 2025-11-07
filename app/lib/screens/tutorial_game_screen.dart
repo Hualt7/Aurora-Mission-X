@@ -8,7 +8,6 @@ import '../widgets/tutorial_overlay.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/aurora_button.dart';
 import '../services/progression_store.dart';
-import '../ui/spacing.dart';
 
 class TutorialGameScreen extends StatefulWidget {
   const TutorialGameScreen({super.key});
@@ -36,11 +35,15 @@ class _TutorialGameScreenState extends State<TutorialGameScreen> {
     // Create a simple tutorial mission (Stage 1)
     final tutorialMission = MissionConfig(
       stage: 1,
+      title: 'Tutorial',
+      objective: 'Learn the basic controls and landing techniques.',
       gravity: 150.0, // Gentle gravity for learning
-      windMin: 0.0,   // No wind for tutorial
-      windMax: 0.0,
-      hazardCount: 0, // No hazards
-      unlimitedFuel: false,
+      startingFuel: 150.0,
+      windX: 0.0, // No wind for tutorial
+      nightMode: false,
+      hazardsEnabled: false,
+      maxLandingSpeed: 140.0,
+      maxTimeSeconds: 120.0,
     );
 
     game = LanderGame(
