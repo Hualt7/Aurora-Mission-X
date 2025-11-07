@@ -1320,6 +1320,12 @@ class LanderGame extends FlameGame {
           successful: playerLandedSafe,
           finalScore: score.toDouble(),
         );
+
+        // Save recording to replay library
+        final recording = flightRecorder!.getRecording();
+        if (recording != null) {
+          ProgressionStore.saveReplay(recording);
+        }
       }
     }
     _aiThruster?.setActive(false);

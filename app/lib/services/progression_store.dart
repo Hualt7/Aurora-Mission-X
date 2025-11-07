@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
+import '../models/flight_recording.dart';
 import 'leaderboard_store.dart';
 
 /// Service for managing mission progression and medals using SharedPreferences
@@ -10,12 +11,17 @@ class ProgressionStore {
   static const _kMissionStats = 'mission_stats_v1';
   static const _kAIBattleStats = 'ai_battle_stats_v1';
   static const _kTutorialCompleted = 'tutorial_completed';
+  static const _kReplayLibrary = 'replay_library_v1';
 
   // In-memory cache
   static final Map<int, MissionStats> _missionCache = {};
   static final Map<int, AIBattleStats> _aiBattleCache = {};
+  static final Map<int, List<FlightRecording>> _replayCache = {};
   static bool _isLoaded = false;
   static bool _tutorialCompleted = false;
+
+  // Replay storage limit per stage
+  static const int _maxReplaysPerStage = 3;
 
   /// Load all progression data from SharedPreferences
   static Future<void> load() async {
@@ -56,6 +62,24 @@ class ProgressionStore {
     // Load tutorial completion status
     _tutorialCompleted = prefs.getBool(_kTutorialCompleted) ?? false;
 
+    // Load replay library
+    final replayJson = prefs.getString(_kReplayLibrary);
+    if (replayJson != null) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(replayJson);
+        _replayCache.clear();
+        data.forEach((key, value) {
+          final stage = int.parse(key);
+          final replays = (value as List)
+              .map((r) => FlightRecording.fromJson(r as Map<String, dynamic>))
+              .toList();
+          _replayCache[stage] = replays;
+        });
+      } catch (e) {
+        print('Error loading replay library: $e');
+      }
+    }
+
     _isLoaded = true;
   }
 
@@ -76,6 +100,13 @@ class ProgressionStore {
       aiData[battleId.toString()] = stats.toJson();
     });
     await prefs.setString(_kAIBattleStats, jsonEncode(aiData));
+
+    // Save replay library
+    final replayData = <String, dynamic>{};
+    _replayCache.forEach((stage, replays) {
+      replayData[stage.toString()] = replays.map((r) => r.toJson()).toList();
+    });
+    await prefs.setString(_kReplayLibrary, jsonEncode(replayData));
   }
 
   // ========== MISSION PROGRESSION ==========
@@ -341,6 +372,78 @@ class ProgressionStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kTutorialCompleted, false);
     print('🔄 Tutorial reset');
+  }
+
+  // ========== REPLAY LIBRARY ==========
+
+  /// Get all replays for a specific stage
+  static List<FlightRecording> getReplaysForStage(int stage) {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return List.unmodifiable(_replayCache[stage] ?? []);
+  }
+
+  /// Get all replays across all stages
+  static Map<int, List<FlightRecording>> getAllReplays() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return Map.unmodifiable(_replayCache);
+  }
+
+  /// Save a flight recording
+  /// Keeps only the most recent 3 replays per stage
+  static Future<void> saveReplay(FlightRecording recording) async {
+    if (!_isLoaded) await load();
+
+    final stage = recording.stage;
+    final replays = _replayCache[stage] ?? [];
+
+    // Add new recording at the beginning
+    replays.insert(0, recording);
+
+    // Keep only the most recent 3
+    if (replays.length > _maxReplaysPerStage) {
+      replays.removeRange(_maxReplaysPerStage, replays.length);
+    }
+
+    _replayCache[stage] = replays;
+    await _save();
+    print('💾 Replay saved for stage $stage (${replays.length} total)');
+  }
+
+  /// Delete a specific replay
+  static Future<void> deleteReplay(int stage, int index) async {
+    if (!_isLoaded) await load();
+
+    final replays = _replayCache[stage];
+    if (replays != null && index >= 0 && index < replays.length) {
+      replays.removeAt(index);
+      if (replays.isEmpty) {
+        _replayCache.remove(stage);
+      }
+      await _save();
+      print('🗑️ Replay deleted from stage $stage');
+    }
+  }
+
+  /// Delete all replays for a stage
+  static Future<void> deleteAllReplaysForStage(int stage) async {
+    if (!_isLoaded) await load();
+
+    _replayCache.remove(stage);
+    await _save();
+    print('🗑️ All replays deleted for stage $stage');
+  }
+
+  /// Clear entire replay library
+  static Future<void> clearReplayLibrary() async {
+    if (!_isLoaded) await load();
+
+    _replayCache.clear();
+    await _save();
+    print('🗑️ Replay library cleared');
   }
 }
 

@@ -12,6 +12,7 @@ import 'ar_screen.dart';
 import 'ai_training_theater_screen.dart';
 import 'practice_mode_screen.dart';
 import 'tutorial_game_screen.dart';
+import 'replay_library_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
@@ -319,6 +320,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         onTap: () {
                           HapticUtils.selection();
                           pushFade(context, const PracticeModeScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'REPLAY LIBRARY',
+                        icon: Icons.video_library,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFF6B6B), Color(0xFFFF1493)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const ReplayLibraryScreen());
                         },
                       ),
 
