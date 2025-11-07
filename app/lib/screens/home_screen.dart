@@ -15,6 +15,7 @@ import 'tutorial_game_screen.dart';
 import 'replay_library_screen.dart';
 import 'achievements_screen.dart';
 import 'skins_screen.dart';
+import 'challenges_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
@@ -361,6 +362,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         onTap: () {
                           HapticUtils.selection();
                           pushFade(context, const SkinsScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'DAILY CHALLENGES',
+                        icon: Icons.calendar_today,
+                        filled: false,
+                        gradientColors: const [Color(0xFF8A2BE2), Color(0xFF00E0FF)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const ChallengesScreen());
                         },
                       ),
 

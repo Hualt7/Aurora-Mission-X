@@ -10,7 +10,9 @@ import '../models/medal.dart';
 import '../models/mission_stats.dart';
 import '../models/practice_config.dart';
 import '../models/lander_skin.dart';
+import '../models/daily_challenge.dart';
 import '../services/progression_store.dart';
+import '../services/challenge_manager.dart';
 import '../services/sfx_service.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
@@ -471,6 +473,8 @@ class LanderGame extends FlameGame {
         onRescue: (index) {
           score += (200 * scoreMultiplier).toInt();
           _showCoachMessage('Astronaut Rescued! ${rescueManager!.rescuedCount}/${rescueManager!.totalAstronauts}', 2.0);
+          // Track challenge progress
+          ChallengeManager.incrementProgress(ChallengeObjective.rescueAstronauts);
         },
         onAllRescued: () {
           allAstronautsRescued = true;
@@ -647,6 +651,9 @@ class LanderGame extends FlameGame {
           // Score bonus
           score += (100 * scoreMultiplier).toInt();
           _showCoachMessage('Checkpoint ${i + 1}/${checkpointMarkers.length}!', 2.0);
+
+          // Track challenge progress
+          ChallengeManager.incrementProgress(ChallengeObjective.touchCheckpoints);
         }
       }
     }
@@ -1287,6 +1294,14 @@ class LanderGame extends FlameGame {
 
     // Add score bonus
     score += (config.scoreBonus * scoreMultiplier).toInt();
+
+    // Track challenge progress
+    ChallengeManager.incrementProgress(ChallengeObjective.collectXPowerUps);
+
+    // Track shield usage specifically
+    if (type == PowerUpType.shield) {
+      ChallengeManager.incrementProgress(ChallengeObjective.useShield);
+    }
   }
 
   /// Update active power-ups
@@ -1607,6 +1622,36 @@ class LanderGame extends FlameGame {
         maxSpeed: mission.maxLandingSpeed,
         maxTime: mission.maxTimeSeconds,
       );
+
+      // Track challenge progress
+      if (playerLandedSafe) {
+        // Track successful landing
+        ChallengeManager.incrementProgress(ChallengeObjective.landXTimes);
+
+        // Track score milestone
+        ChallengeManager.incrementProgress(ChallengeObjective.scoreXPoints, amount: score);
+
+        // Track speed completion
+        if (elapsedTime < 10) {
+          ChallengeManager.incrementProgress(ChallengeObjective.completeInXSeconds);
+        }
+
+        // Track fuel efficiency
+        if (fuel >= 80) {
+          ChallengeManager.incrementProgress(ChallengeObjective.saveXFuel);
+        }
+
+        // Track perfect landings
+        if (lastEarnedMedal == Medal.gold) {
+          ChallengeManager.incrementProgress(ChallengeObjective.perfectLandings);
+        }
+
+        // Track time trial wins
+        if (mission.timeTrialMode && ghostLander != null) {
+          // Player won if they finished (ghost might still be flying)
+          ChallengeManager.incrementProgress(ChallengeObjective.winTimeTrials);
+        }
+      }
 
       // Stop flight recorder if active
       if (flightRecorder != null && flightRecorder!.isRecording) {
