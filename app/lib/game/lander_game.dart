@@ -18,6 +18,8 @@ import 'demo_runner.dart';
 import '../data/demos.dart';
 import 'environmental_effects.dart';
 import 'flight_recorder.dart';
+import 'collectibles.dart';
+import '../models/power_up.dart';
 
 // Flags
 bool kDemoMuteHazards = true;      // hide hazards during demo
@@ -76,6 +78,13 @@ class LanderGame extends FlameGame {
   // Flight recording
   FlightRecorder? flightRecorder;
   bool enableRecording = true; // Enabled by default for stats and replay
+
+  // Power-ups system
+  CollectibleManager? collectibleManager;
+  final List<ActivePowerUp> _activePowerUps = [];
+  bool hasShield = false;
+  double scoreMultiplier = 1.0;
+  double gameSpeedMultiplier = 1.0;
 
   // demo
   bool isDemoPlaying = false;
@@ -458,6 +467,17 @@ class LanderGame extends FlameGame {
       flightRecorder!.startRecording();
     }
 
+    // Initialize collectible manager (not in practice mode or AI challenge)
+    if (!aiChallengeMode && practiceConfig == null) {
+      collectibleManager = CollectibleManager(
+        gameSize: size,
+        onCollect: _handlePowerUpCollect,
+        spawnInterval: 15.0,
+        maxCollectibles: 3,
+      );
+      add(collectibleManager!);
+    }
+
     // Mark as loaded
     isLoaded = true;
   }
@@ -509,6 +529,15 @@ class LanderGame extends FlameGame {
 
     // Don't update if game ended
     if (gameEnded) return;
+
+    // Apply game speed multiplier (slow motion power-up)
+    dt *= gameSpeedMultiplier;
+
+    // Update power-ups
+    _updatePowerUps(dt);
+
+    // Check collectible collisions
+    collectibleManager?.checkCollisions(lander);
 
     // Track elapsed time
     elapsedTime += dt;
@@ -664,6 +693,15 @@ class LanderGame extends FlameGame {
       final hit = hazardManager!.checkLanderCollision(landerRect);
 
       if (hit) {
+        // Shield protects from hazard collision
+        if (hasShield) {
+          hasShield = false; // Shield consumed
+          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+          _triggerCameraShake(4.0); // Reduced shake
+          return;
+        }
+
         lastImpactSpeed = velocity.length; // total speed on hit
         _triggerCameraShake(8.0); // Strong shake on hazard hit
         _finalizeResult(
@@ -739,15 +777,27 @@ class LanderGame extends FlameGame {
         );
       } else {
         // too fast ON PAD, still a crash
-        _triggerCameraShake(10.0); // Strong shake on crash
-        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
-        _finalizeResult(
-          title: "CRASHED ❌",
-          subtitle: "Hard impact",
-          advice: "Reduce vertical speed before touchdown.",
-          awardScore: false,
-          landedOnPad: true,
-        );
+        // Shield protects from crash
+        if (hasShield) {
+          hasShield = false; // Shield consumed
+          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+          _triggerCameraShake(5.0); // Reduced shake
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 0.5);
+          // Continue with reduced speed
+          velocity.y = 0;
+          velocity.x *= 0.5;
+        } else {
+          _triggerCameraShake(10.0); // Strong shake on crash
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
+          _finalizeResult(
+            title: "CRASHED ❌",
+            subtitle: "Hard impact",
+            advice: "Reduce vertical speed before touchdown.",
+            awardScore: false,
+            landedOnPad: true,
+          );
+        }
       }
       return;
     }
@@ -776,15 +826,27 @@ class LanderGame extends FlameGame {
         );
       } else {
         // too fast OFF PAD
-        _triggerCameraShake(10.0); // Strong shake on crash
-        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
-        _finalizeResult(
-          title: "CRASHED ❌",
-          subtitle: "Hard impact",
-          advice: "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
-          awardScore: false,
-          landedOnPad: false,
-        );
+        // Shield protects from crash
+        if (hasShield) {
+          hasShield = false; // Shield consumed
+          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+          _triggerCameraShake(5.0); // Reduced shake
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 0.5);
+          // Continue with reduced speed
+          velocity.y = 0;
+          velocity.x *= 0.5;
+        } else {
+          _triggerCameraShake(10.0); // Strong shake on crash
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
+          _finalizeResult(
+            title: "CRASHED ❌",
+            subtitle: "Hard impact",
+            advice: "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
+            awardScore: false,
+            landedOnPad: false,
+          );
+        }
       }
       return;
     }
@@ -1050,6 +1112,98 @@ class LanderGame extends FlameGame {
         'SCORE $score'
         '$nightNote';
     }
+  }
+
+  // ========== POWER-UP SYSTEM ==========
+
+  /// Handle power-up collection
+  void _handlePowerUpCollect(PowerUpType type) {
+    final config = PowerUpConfig.getConfig(type);
+
+    switch (type) {
+      case PowerUpType.fuelCanister:
+        // Instant fuel restore
+        fuel = (fuel + config.effectValue).clamp(0, 100);
+        _showCoachMessage('⛽ +${config.effectValue.toInt()}% Fuel!', 2.0);
+        break;
+
+      case PowerUpType.shield:
+        // Activate shield for duration
+        hasShield = true;
+        _activePowerUps.add(ActivePowerUp(
+          type: type,
+          timeRemaining: config.effectDuration,
+        ));
+        _showCoachMessage('🛡️ Shield Active!', 2.0);
+        break;
+
+      case PowerUpType.scoreMultiplier:
+        // Activate score multiplier
+        scoreMultiplier = config.effectValue;
+        _activePowerUps.add(ActivePowerUp(
+          type: type,
+          timeRemaining: config.effectDuration,
+        ));
+        _showCoachMessage('✨ 2x Score Multiplier!', 2.0);
+        break;
+
+      case PowerUpType.slowMotion:
+        // Activate slow motion
+        gameSpeedMultiplier = config.effectValue;
+        _activePowerUps.add(ActivePowerUp(
+          type: type,
+          timeRemaining: config.effectDuration,
+        ));
+        _showCoachMessage('⏱️ Slow Motion!', 2.0);
+        break;
+    }
+
+    // Add score bonus
+    score += (config.scoreBonus * scoreMultiplier).toInt();
+  }
+
+  /// Update active power-ups
+  void _updatePowerUps(double dt) {
+    final expired = <ActivePowerUp>[];
+
+    for (var i = 0; i < _activePowerUps.length; i++) {
+      final powerUp = _activePowerUps[i];
+      final updated = powerUp.copyWith(
+        timeRemaining: powerUp.timeRemaining - dt,
+      );
+
+      if (updated.isExpired) {
+        expired.add(updated);
+        // Deactivate effect
+        switch (powerUp.type) {
+          case PowerUpType.shield:
+            hasShield = false;
+            _showCoachMessage('Shield Expired', 1.5);
+            break;
+          case PowerUpType.scoreMultiplier:
+            scoreMultiplier = 1.0;
+            _showCoachMessage('Multiplier Expired', 1.5);
+            break;
+          case PowerUpType.slowMotion:
+            gameSpeedMultiplier = 1.0;
+            _showCoachMessage('Slow Motion Expired', 1.5);
+            break;
+          case PowerUpType.fuelCanister:
+            // Instant effect, no expiration
+            break;
+        }
+      } else {
+        _activePowerUps[i] = updated;
+      }
+    }
+
+    // Remove expired power-ups
+    _activePowerUps.removeWhere((p) => expired.contains(p));
+  }
+
+  void _showCoachMessage(String message, double duration) {
+    coachMessage = message;
+    _coachTimer = duration;
   }
 
   void resetMission() {
