@@ -1,3 +1,5 @@
+import 'package:flame/components.dart';
+
 class MissionConfig {
   final int stage;
   final String title;
@@ -20,6 +22,15 @@ class MissionConfig {
   final double? landingPadX;  // X position (0.0 to 1.0, percentage of screen width)
   final double? landingPadY;  // Y position (0.0 to 1.0, percentage of screen height)
 
+  // Moving landing pad
+  final bool movingPad;            // Whether landing pad moves
+  final double movingPadSpeed;     // Speed of pad movement (pixels/second)
+  final double movingPadRange;     // Range of movement (pixels)
+
+  // Multi-checkpoint mission
+  final List<Vector2>? checkpoints;  // List of checkpoint positions (null = no checkpoints)
+  final bool requireSequential;      // Whether checkpoints must be touched in order
+
   const MissionConfig({
     required this.stage,
     required this.title,
@@ -35,5 +46,10 @@ class MissionConfig {
     this.startY,
     this.landingPadX,
     this.landingPadY,
+    this.movingPad = false,
+    this.movingPadSpeed = 30.0,
+    this.movingPadRange = 100.0,
+    this.checkpoints,
+    this.requireSequential = true,
   });
 }
