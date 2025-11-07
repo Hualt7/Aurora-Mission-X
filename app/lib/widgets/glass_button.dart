@@ -3,22 +3,26 @@ import 'package:flutter/services.dart';
 
 /// Modern glass morphism button with haptic feedback and smooth animations
 class GlassButton extends StatefulWidget {
-  final String label;
-  final VoidCallback onTap;
+  final String? label;
+  final Widget? child;
   final IconData? icon;
   final bool filled;
   final EdgeInsets? padding;
   final List<Color>? gradientColors;
+  final VoidCallback? onPressed;
+  final VoidCallback? onTap;
   
   const GlassButton({
     super.key,
-    required this.label,
-    required this.onTap,
+    this.label,
+    this.child,
     this.icon,
     this.filled = false,
     this.padding,
     this.gradientColors,
-  });
+    this.onPressed,
+    this.onTap,
+  }) : assert(label != null || child != null, 'Provide either a label or a child');
 
   @override
   State<GlassButton> createState() => _GlassButtonState();
@@ -55,20 +59,27 @@ class _GlassButtonState extends State<GlassButton>
     super.dispose();
   }
   
+  VoidCallback? get _callback => widget.onPressed ?? widget.onTap;
+
+  bool get _isEnabled => _callback != null;
+
   void _handleTapDown(TapDownDetails details) {
+    if (!_isEnabled) return;
     HapticFeedback.lightImpact();
     setState(() => _isPressed = true);
     _controller.forward();
   }
   
   void _handleTapUp(TapUpDetails details) {
+    if (!_isEnabled) return;
     setState(() => _isPressed = false);
     _controller.reverse();
     HapticFeedback.mediumImpact();
-    widget.onTap();
+    _callback?.call();
   }
   
   void _handleTapCancel() {
+    if (!_isEnabled) return;
     setState(() => _isPressed = false);
     _controller.reverse();
   }
@@ -81,9 +92,9 @@ class _GlassButtonState extends State<GlassButton>
     ];
     
     return GestureDetector(
-      onTapDown: _handleTapDown,
-      onTapUp: _handleTapUp,
-      onTapCancel: _handleTapCancel,
+      onTapDown: _isEnabled ? _handleTapDown : null,
+      onTapUp: _isEnabled ? _handleTapUp : null,
+      onTapCancel: _isEnabled ? _handleTapCancel : null,
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
@@ -124,7 +135,7 @@ class _GlassButtonState extends State<GlassButton>
                     ),
                 ],
               ),
-              child: Row(
+              child: widget.child ?? Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -137,7 +148,7 @@ class _GlassButtonState extends State<GlassButton>
                     const SizedBox(width: 10),
                   ],
                   Text(
-                    widget.label,
+                    widget.label ?? '',
                     style: TextStyle(
                       fontFamily: 'Orbitron',
                       fontSize: 14,

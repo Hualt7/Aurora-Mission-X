@@ -9,7 +9,12 @@ import '../models/mission_config.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
 import '../models/practice_config.dart';
+import '../models/lander_skin.dart';
+import '../models/daily_challenge.dart';
+import '../models/coop_config.dart';
+import '../models/flight_recording.dart';
 import '../services/progression_store.dart';
+import '../services/challenge_manager.dart';
 import '../services/sfx_service.dart';
 import 'hazard_manager.dart';
 import 'ai_controller.dart';
@@ -18,6 +23,9 @@ import 'demo_runner.dart';
 import '../data/demos.dart';
 import 'environmental_effects.dart';
 import 'flight_recorder.dart';
+import 'collectibles.dart';
+import '../models/power_up.dart';
+import 'rescue_astronaut.dart';
 
 // Flags
 bool kDemoMuteHazards = true;      // hide hazards during demo
@@ -39,6 +47,7 @@ class LanderGame extends FlameGame {
     this.onMissionReset,
     this.aiChallengeMode = false,
     this.practiceConfig,
+    this.coopConfig,
   });
 
   final MissionConfig mission;
@@ -46,6 +55,7 @@ class LanderGame extends FlameGame {
   final void Function()? onMissionReset;
   final bool aiChallengeMode;
   final PracticeConfig? practiceConfig;
+  final CoopConfig? coopConfig;
   
   // Flutter UI change notifier (for non-Listenable updates from Flame)
   void Function()? onStateChanged;
@@ -76,6 +86,29 @@ class LanderGame extends FlameGame {
   // Flight recording
   FlightRecorder? flightRecorder;
   bool enableRecording = true; // Enabled by default for stats and replay
+
+  // Power-ups system
+  CollectibleManager? collectibleManager;
+  final List<ActivePowerUp> _activePowerUps = [];
+  bool hasShield = false;
+  double scoreMultiplier = 1.0;
+  double gameSpeedMultiplier = 1.0;
+
+  // Moving landing pad
+  double _padMovementDirection = 1.0; // 1 = right, -1 = left
+  double _padStartX = 0.0; // Original X position
+
+  // Multi-checkpoint system
+  List<PositionComponent> checkpointMarkers = [];
+  Set<int> touchedCheckpoints = {};
+  int nextRequiredCheckpoint = 0;
+
+  // Rescue mission system
+  RescueManager? rescueManager;
+  bool allAstronautsRescued = false;
+
+  // Ghost racing
+  PositionComponent? ghostLander;
 
   // demo
   bool isDemoPlaying = false;
@@ -164,14 +197,66 @@ class LanderGame extends FlameGame {
   bool thrustPressed = false;
   bool inputEnabled = true; // disabled during demo
 
+  // Co-op mode input state
+  bool player1ThrustPressed = false;
+  bool player1LeftPressed = false;
+  bool player1RightPressed = false;
+  bool player2ThrustPressed = false;
+  bool player2LeftPressed = false;
+  bool player2RightPressed = false;
+
+  // Alternating turns state
+  ActivePlayer activePlayer = ActivePlayer.player1;
+  double _turnTimer = 0.0;
+
   // loading state
   bool isLoaded = false;
-  
+
   /// Reset all control inputs to false (called when screen opens)
   void resetControls() {
     leftPressed = false;
     rightPressed = false;
     thrustPressed = false;
+    player1ThrustPressed = false;
+    player1LeftPressed = false;
+    player1RightPressed = false;
+    player2ThrustPressed = false;
+    player2LeftPressed = false;
+    player2RightPressed = false;
+  }
+
+  /// Update combined control state from co-op players
+  void _updateCoopControls() {
+    if (coopConfig == null) return;
+
+    switch (coopConfig!.controlSplit) {
+      case CoopControlSplit.thrustAndRotation:
+        // Player 1: Thrust only, Player 2: Rotation only
+        thrustPressed = player1ThrustPressed;
+        leftPressed = player2LeftPressed;
+        rightPressed = player2RightPressed;
+        break;
+
+      case CoopControlSplit.leftAndRight:
+        // Player 1: Thrust + left, Player 2: Thrust + right
+        thrustPressed = player1ThrustPressed || player2ThrustPressed;
+        leftPressed = player1LeftPressed;
+        rightPressed = player2RightPressed;
+        break;
+
+      case CoopControlSplit.alternatingTurns:
+        // Only active player has control
+        if (activePlayer == ActivePlayer.player1) {
+          thrustPressed = player1ThrustPressed;
+          leftPressed = player1LeftPressed;
+          rightPressed = player1RightPressed;
+        } else {
+          thrustPressed = player2ThrustPressed;
+          leftPressed = player2LeftPressed;
+          rightPressed = player2RightPressed;
+        }
+        break;
+    }
   }
   
   // HUD display smoothing
@@ -260,6 +345,11 @@ class LanderGame extends FlameGame {
     final landerPosition = Vector2(startPosX, startPosY);
     final landerSize = Vector2(40, 40);
     
+    // Get selected skin color
+    final selectedSkinType = ProgressionStore.getSelectedSkin();
+    final selectedSkin = LanderSkin.getSkin(selectedSkinType);
+    final landerColor = selectedSkin.primaryColor;
+
     if (useSpriteLander && _userLanderSprite != null) {
       lander = SpriteComponent(
         sprite: _userLanderSprite!,
@@ -271,9 +361,9 @@ class LanderGame extends FlameGame {
       lander = RectangleComponent(
         position: landerPosition,
         size: landerSize,
-        paint: Paint()..color = const Color(0xFFFFFFFF),
+        paint: Paint()..color = landerColor,
       );
-      print('⚠️ Created RectangleComponent fallback for user lander (sprite was null: ${_userLanderSprite == null})');
+      print('⚠️ Created RectangleComponent fallback for user lander with skin: ${selectedSkin.name}');
     }
     add(lander);
     
@@ -414,6 +504,53 @@ class LanderGame extends FlameGame {
 
     add(landingPad);
 
+    // Store initial pad position for moving pad
+    _padStartX = landingPad.position.x;
+
+    // Create checkpoints if configured
+    if (mission.checkpoints != null && mission.checkpoints!.isNotEmpty) {
+      for (int i = 0; i < mission.checkpoints!.length; i++) {
+        final checkpointPos = mission.checkpoints![i];
+        final checkpoint = RectangleComponent(
+          position: checkpointPos,
+          size: Vector2(30, 30),
+          paint: Paint()
+            ..color = const Color(0xFFFFD700).withOpacity(0.6), // Gold
+        );
+        add(checkpoint);
+        checkpointMarkers.add(checkpoint);
+      }
+    }
+
+    // Create rescue mission if configured
+    if (mission.astronautPositions != null && mission.astronautPositions!.isNotEmpty) {
+      rescueManager = RescueManager(
+        astronautPositions: mission.astronautPositions!,
+        onRescue: (index) {
+          score += (200 * scoreMultiplier).toInt();
+          _showCoachMessage('Astronaut Rescued! ${rescueManager!.rescuedCount}/${rescueManager!.totalAstronauts}', 2.0);
+          // Track challenge progress
+          ChallengeManager.incrementProgress(ChallengeObjective.rescueAstronauts);
+        },
+        onAllRescued: () {
+          allAstronautsRescued = true;
+          score += (500 * scoreMultiplier).toInt();
+          _showCoachMessage('All Astronauts Rescued! Bonus +500!', 3.0);
+        },
+      );
+      add(rescueManager!);
+    }
+
+    // Create ghost lander for time trial mode
+    if (mission.timeTrialMode && mission.ghostRecording != null) {
+      ghostLander = RectangleComponent(
+        position: Vector2(size.x / 2 - 60, 90),
+        size: Vector2(40, 40),
+        paint: Paint()..color = const Color(0x8800E0FF), // Semi-transparent cyan
+      );
+      add(ghostLander!);
+    }
+
     // Initialize fuel from mission config
     fuel = mission.startingFuel;
 
@@ -456,6 +593,17 @@ class LanderGame extends FlameGame {
       );
       add(flightRecorder!);
       flightRecorder!.startRecording();
+    }
+
+    // Initialize collectible manager (not in practice mode or AI challenge)
+    if (!aiChallengeMode && practiceConfig == null) {
+      collectibleManager = CollectibleManager(
+        gameSize: size,
+        onCollect: _handlePowerUpCollect,
+        spawnInterval: 15.0,
+        maxCollectibles: 3,
+      );
+      add(collectibleManager!);
     }
 
     // Mark as loaded
@@ -509,6 +657,104 @@ class LanderGame extends FlameGame {
 
     // Don't update if game ended
     if (gameEnded) return;
+
+    // Update co-op controls
+    if (coopConfig != null) {
+      // Handle alternating turns timer
+      if (coopConfig!.controlSplit == CoopControlSplit.alternatingTurns &&
+          coopConfig!.turnDuration != null) {
+        _turnTimer += dt;
+        if (_turnTimer >= coopConfig!.turnDuration!) {
+          // Switch active player
+          activePlayer = activePlayer == ActivePlayer.player1
+              ? ActivePlayer.player2
+              : ActivePlayer.player1;
+          _turnTimer = 0.0;
+          _showCoachMessage(
+            activePlayer == ActivePlayer.player1
+                ? '${coopConfig!.player1Name}\'s Turn!'
+                : '${coopConfig!.player2Name}\'s Turn!',
+            1.5,
+          );
+        }
+      }
+
+      // Update combined control state
+      _updateCoopControls();
+    }
+
+    // Apply game speed multiplier (slow motion power-up)
+    dt *= gameSpeedMultiplier;
+
+    // Update power-ups
+    _updatePowerUps(dt);
+
+    // Check collectible collisions
+    collectibleManager?.checkCollisions(lander);
+
+    // Update moving landing pad
+    if (mission.movingPad && !gameEnded) {
+      final newX = landingPad.position.x + (mission.movingPadSpeed * _padMovementDirection * dt);
+
+      // Check bounds and reverse direction
+      if (newX > _padStartX + mission.movingPadRange) {
+        _padMovementDirection = -1.0;
+        landingPad.position.x = _padStartX + mission.movingPadRange;
+      } else if (newX < _padStartX - mission.movingPadRange) {
+        _padMovementDirection = 1.0;
+        landingPad.position.x = _padStartX - mission.movingPadRange;
+      } else {
+        landingPad.position.x = newX;
+      }
+    }
+
+    // Check checkpoint collisions
+    if (checkpointMarkers.isNotEmpty && !gameEnded) {
+      for (int i = 0; i < checkpointMarkers.length; i++) {
+        // Skip if already touched
+        if (touchedCheckpoints.contains(i)) continue;
+
+        // Skip if requires sequential and not the next one
+        if (mission.requireSequential && i != nextRequiredCheckpoint) continue;
+
+        final checkpoint = checkpointMarkers[i];
+        final distance = lander.position.distanceTo(checkpoint.position);
+
+        if (distance < 50) { // Collision radius
+          touchedCheckpoints.add(i);
+          if (mission.requireSequential) {
+            nextRequiredCheckpoint++;
+          }
+
+          // Visual feedback - change checkpoint color
+          if (checkpoint is RectangleComponent) {
+            checkpoint.paint = Paint()..color = const Color(0xFF00FF00); // Green when touched
+          }
+
+          // Score bonus
+          score += (100 * scoreMultiplier).toInt();
+          _showCoachMessage('Checkpoint ${i + 1}/${checkpointMarkers.length}!', 2.0);
+
+          // Track challenge progress
+          ChallengeManager.incrementProgress(ChallengeObjective.touchCheckpoints);
+        }
+      }
+    }
+
+    // Check rescue collisions
+    rescueManager?.checkCollisions(lander);
+
+    // Update ghost lander for time trial mode
+    if (mission.timeTrialMode && ghostLander != null && mission.ghostRecording != null) {
+      final recording = mission.ghostRecording!;
+      // Find frame closest to current elapsed time
+      final targetFrame = recording.frames.firstWhere(
+        (frame) => frame.timestamp >= elapsedTime,
+        orElse: () => recording.frames.last,
+      );
+      ghostLander!.position = targetFrame.position.clone();
+      ghostLander!.angle = targetFrame.angle;
+    }
 
     // Track elapsed time
     elapsedTime += dt;
@@ -664,6 +910,15 @@ class LanderGame extends FlameGame {
       final hit = hazardManager!.checkLanderCollision(landerRect);
 
       if (hit) {
+        // Shield protects from hazard collision
+        if (hasShield) {
+          hasShield = false; // Shield consumed
+          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+          _triggerCameraShake(4.0); // Reduced shake
+          return;
+        }
+
         lastImpactSpeed = velocity.length; // total speed on hit
         _triggerCameraShake(8.0); // Strong shake on hazard hit
         _finalizeResult(
@@ -739,15 +994,27 @@ class LanderGame extends FlameGame {
         );
       } else {
         // too fast ON PAD, still a crash
-        _triggerCameraShake(10.0); // Strong shake on crash
-        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
-        _finalizeResult(
-          title: "CRASHED ❌",
-          subtitle: "Hard impact",
-          advice: "Reduce vertical speed before touchdown.",
-          awardScore: false,
-          landedOnPad: true,
-        );
+        // Shield protects from crash
+        if (hasShield) {
+          hasShield = false; // Shield consumed
+          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+          _triggerCameraShake(5.0); // Reduced shake
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 0.5);
+          // Continue with reduced speed
+          velocity.y = 0;
+          velocity.x *= 0.5;
+        } else {
+          _triggerCameraShake(10.0); // Strong shake on crash
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
+          _finalizeResult(
+            title: "CRASHED ❌",
+            subtitle: "Hard impact",
+            advice: "Reduce vertical speed before touchdown.",
+            awardScore: false,
+            landedOnPad: true,
+          );
+        }
       }
       return;
     }
@@ -776,15 +1043,27 @@ class LanderGame extends FlameGame {
         );
       } else {
         // too fast OFF PAD
-        _triggerCameraShake(10.0); // Strong shake on crash
-        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
-        _finalizeResult(
-          title: "CRASHED ❌",
-          subtitle: "Hard impact",
-          advice: "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
-          awardScore: false,
-          landedOnPad: false,
-        );
+        // Shield protects from crash
+        if (hasShield) {
+          hasShield = false; // Shield consumed
+          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+          _triggerCameraShake(5.0); // Reduced shake
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 0.5);
+          // Continue with reduced speed
+          velocity.y = 0;
+          velocity.x *= 0.5;
+        } else {
+          _triggerCameraShake(10.0); // Strong shake on crash
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
+          _finalizeResult(
+            title: "CRASHED ❌",
+            subtitle: "Hard impact",
+            advice: "Slow down earlier. Keep vertical speed under $safeLandingSpeed.",
+            awardScore: false,
+            landedOnPad: false,
+          );
+        }
       }
       return;
     }
@@ -1052,6 +1331,106 @@ class LanderGame extends FlameGame {
     }
   }
 
+  // ========== POWER-UP SYSTEM ==========
+
+  /// Handle power-up collection
+  void _handlePowerUpCollect(PowerUpType type) {
+    final config = PowerUpConfig.getConfig(type);
+
+    switch (type) {
+      case PowerUpType.fuelCanister:
+        // Instant fuel restore
+        fuel = (fuel + config.effectValue).clamp(0, 100);
+        _showCoachMessage('⛽ +${config.effectValue.toInt()}% Fuel!', 2.0);
+        break;
+
+      case PowerUpType.shield:
+        // Activate shield for duration
+        hasShield = true;
+        _activePowerUps.add(ActivePowerUp(
+          type: type,
+          timeRemaining: config.effectDuration,
+        ));
+        _showCoachMessage('🛡️ Shield Active!', 2.0);
+        break;
+
+      case PowerUpType.scoreMultiplier:
+        // Activate score multiplier
+        scoreMultiplier = config.effectValue;
+        _activePowerUps.add(ActivePowerUp(
+          type: type,
+          timeRemaining: config.effectDuration,
+        ));
+        _showCoachMessage('✨ 2x Score Multiplier!', 2.0);
+        break;
+
+      case PowerUpType.slowMotion:
+        // Activate slow motion
+        gameSpeedMultiplier = config.effectValue;
+        _activePowerUps.add(ActivePowerUp(
+          type: type,
+          timeRemaining: config.effectDuration,
+        ));
+        _showCoachMessage('⏱️ Slow Motion!', 2.0);
+        break;
+    }
+
+    // Add score bonus
+    score += (config.scoreBonus * scoreMultiplier).toInt();
+
+    // Track challenge progress
+    ChallengeManager.incrementProgress(ChallengeObjective.collectXPowerUps);
+
+    // Track shield usage specifically
+    if (type == PowerUpType.shield) {
+      ChallengeManager.incrementProgress(ChallengeObjective.useShield);
+    }
+  }
+
+  /// Update active power-ups
+  void _updatePowerUps(double dt) {
+    final expired = <ActivePowerUp>[];
+
+    for (var i = 0; i < _activePowerUps.length; i++) {
+      final powerUp = _activePowerUps[i];
+      final updated = powerUp.copyWith(
+        timeRemaining: powerUp.timeRemaining - dt,
+      );
+
+      if (updated.isExpired) {
+        expired.add(updated);
+        // Deactivate effect
+        switch (powerUp.type) {
+          case PowerUpType.shield:
+            hasShield = false;
+            _showCoachMessage('Shield Expired', 1.5);
+            break;
+          case PowerUpType.scoreMultiplier:
+            scoreMultiplier = 1.0;
+            _showCoachMessage('Multiplier Expired', 1.5);
+            break;
+          case PowerUpType.slowMotion:
+            gameSpeedMultiplier = 1.0;
+            _showCoachMessage('Slow Motion Expired', 1.5);
+            break;
+          case PowerUpType.fuelCanister:
+            // Instant effect, no expiration
+            break;
+        }
+      } else {
+        _activePowerUps[i] = updated;
+      }
+    }
+
+    // Remove expired power-ups
+    _activePowerUps.removeWhere((p) => expired.contains(p));
+  }
+
+  void _showCoachMessage(String message, double duration) {
+    coachMessage = message;
+    _coachTimer = duration;
+  }
+
   void resetMission() {
     // physics
     velocity = Vector2.zero();
@@ -1251,6 +1630,19 @@ class LanderGame extends FlameGame {
       } else {
         score += 4;
       }
+
+      // Fuel efficiency bonus
+      if (mission.fuelEfficiencyBonus && fuel > 0) {
+        final fuelBonus = (fuel * 5).toInt(); // 5 points per 1% fuel remaining
+        score += (fuelBonus * scoreMultiplier).toInt();
+        _showCoachMessage('Fuel Efficiency Bonus: +$fuelBonus!', 2.5);
+      }
+
+      // Rescue mission completion check
+      if (rescueManager != null && !allAstronautsRescued) {
+        subtitle = '$subtitle (${rescueManager!.rescuedCount}/${rescueManager!.totalAstronauts} rescued)';
+        advice = 'Rescue all astronauts for full score!';
+      }
     }
 
     // Lock game
@@ -1314,12 +1706,48 @@ class LanderGame extends FlameGame {
         maxTime: mission.maxTimeSeconds,
       );
 
+      // Track challenge progress
+      if (playerLandedSafe) {
+        // Track successful landing
+        ChallengeManager.incrementProgress(ChallengeObjective.landXTimes);
+
+        // Track score milestone
+        ChallengeManager.incrementProgress(ChallengeObjective.scoreXPoints, amount: score);
+
+        // Track speed completion
+        if (elapsedTime < 10) {
+          ChallengeManager.incrementProgress(ChallengeObjective.completeInXSeconds);
+        }
+
+        // Track fuel efficiency
+        if (fuel >= 80) {
+          ChallengeManager.incrementProgress(ChallengeObjective.saveXFuel);
+        }
+
+        // Track perfect landings
+        if (lastEarnedMedal == Medal.gold) {
+          ChallengeManager.incrementProgress(ChallengeObjective.perfectLandings);
+        }
+
+        // Track time trial wins
+        if (mission.timeTrialMode && ghostLander != null) {
+          // Player won if they finished (ghost might still be flying)
+          ChallengeManager.incrementProgress(ChallengeObjective.winTimeTrials);
+        }
+      }
+
       // Stop flight recorder if active
       if (flightRecorder != null && flightRecorder!.isRecording) {
         flightRecorder!.stopRecording(
           successful: playerLandedSafe,
           finalScore: score.toDouble(),
         );
+
+        // Save recording to replay library
+        final recording = flightRecorder!.getRecording();
+        if (recording != null) {
+          ProgressionStore.saveReplay(recording);
+        }
       }
     }
     _aiThruster?.setActive(false);

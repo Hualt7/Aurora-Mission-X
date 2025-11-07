@@ -263,26 +263,24 @@ class _ArScreenState extends State<ArScreen> {
               ),
             ),
 
-          // Control sheet
+          // Control sheet (SafeArea removed - handled internally)
           Positioned(
             bottom: 0,
             left: 0,
             right: 0,
-            child: SafeArea(
-              child: ArControlSheet(
-                planesDetected: _planesDetected,
-                hotspotCount: _hotspots.length,
-                nearbyHotspots: _getNearbyHotspots(),
-                hotspotDistances: _getHotspotDistances(),
-                isScanning: _isScanning,
-                onToggleScanning: _toggleScanning,
-                onResetPlanes: _resetPlanes,
-                onHotspotSelected: (hotspot) {
-                  setState(() {
-                    _selectedHotspot = hotspot;
-                  });
-                },
-              ),
+            child: ArControlSheet(
+              planesDetected: _planesDetected,
+              hotspotCount: _hotspots.length,
+              nearbyHotspots: _getNearbyHotspots(),
+              hotspotDistances: _getHotspotDistances(),
+              isScanning: _isScanning,
+              onToggleScanning: _toggleScanning,
+              onResetPlanes: _resetPlanes,
+              onHotspotSelected: (hotspot) {
+                setState(() {
+                  _selectedHotspot = hotspot;
+                });
+              },
             ),
           ),
         ],

@@ -11,10 +11,18 @@ import 'leaderboard_screen.dart';
 import 'ar_screen.dart';
 import 'ai_training_theater_screen.dart';
 import 'practice_mode_screen.dart';
+import 'tutorial_game_screen.dart';
+import 'replay_library_screen.dart';
+import 'achievements_screen.dart';
+import 'skins_screen.dart';
+import 'challenges_screen.dart';
+import 'coop_setup_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
 import '../ui/spacing.dart';
+import '../services/progression_store.dart';
+import '../theme/aurora_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -54,6 +62,152 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       begin: 0.35,
       end: 0.85,
     ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
+
+    // Check if tutorial should be shown
+    _checkTutorialStatus();
+  }
+
+  void _checkTutorialStatus() async {
+    // Ensure ProgressionStore is loaded
+    await ProgressionStore.load();
+
+    // Check if this is a first-time player
+    if (!ProgressionStore.isTutorialCompleted()) {
+      // Show tutorial dialog after a short delay
+      Future.delayed(const Duration(milliseconds: 1200), () {
+        if (mounted) {
+          _showTutorialDialog();
+        }
+      });
+    }
+  }
+
+  void _showTutorialDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A0F1A),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AuroraTheme.cyan,
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AuroraTheme.cyan.withOpacity(0.5),
+                blurRadius: 30,
+                spreadRadius: 5,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // AURORA indicator
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: AuroraTheme.cyan,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AuroraTheme.cyan,
+                      blurRadius: 12,
+                      spreadRadius: 3,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Welcome, Pilot!',
+                style: TextStyle(
+                  fontFamily: 'Orbitron',
+                  color: AuroraTheme.cyan,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'I\'m AURORA, your Aurora AI assistant.\n\nWould you like to complete a quick flight training tutorial?',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        // Mark tutorial as skipped (completed)
+                        ProgressionStore.markTutorialCompleted();
+                        Navigator.of(context).pop();
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white70,
+                        side: const BorderSide(color: Colors.white30),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'SKIP',
+                        style: TextStyle(
+                          fontFamily: 'Orbitron',
+                          fontSize: 13,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        pushFade(context, const TutorialGameScreen());
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AuroraTheme.cyan,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'START TUTORIAL',
+                        style: TextStyle(
+                          fontFamily: 'Orbitron',
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -123,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         textAlign: TextAlign.center,
                       ),
 
-                      const Spacer(flex: 3),
+                      const Spacer(flex: 1),
 
                       AnimatedBuilder(
                         animation: _pulseCtrl,
@@ -170,6 +324,71 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         onTap: () {
                           HapticUtils.selection();
                           pushFade(context, const PracticeModeScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'REPLAY LIBRARY',
+                        icon: Icons.video_library,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFF6B6B), Color(0xFFFF1493)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const ReplayLibraryScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'ACHIEVEMENTS',
+                        icon: Icons.emoji_events,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFFD700), Color(0xFFFF8800)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const AchievementsScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'LANDER SKINS',
+                        icon: Icons.palette,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFF6B6B), Color(0xFFFF1493)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const SkinsScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'DAILY CHALLENGES',
+                        icon: Icons.calendar_today,
+                        filled: false,
+                        gradientColors: const [Color(0xFF8A2BE2), Color(0xFF00E0FF)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const ChallengesScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'CO-OP MODE',
+                        icon: Icons.people,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFF6B6B), Color(0xFFFF1493)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const CoopSetupScreen());
                         },
                       ),
 
