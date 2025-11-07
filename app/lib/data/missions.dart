@@ -1,4 +1,5 @@
 import '../models/mission_config.dart';
+import '../widgets/mission_background.dart';
 
 final List<MissionConfig> missions = [
   // Stage 1: Basic Descent
@@ -11,6 +12,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.deepSpace,
     maxLandingSpeed: 140.0,  // Same as safe landing speed
     maxTimeSeconds: 15.0,
   ),
@@ -25,6 +27,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.deepSpace,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 15.0,
   ),
@@ -39,6 +42,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.deepSpace,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 18.0,
   ),
@@ -53,6 +57,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: true,
+    backgroundTheme: BackgroundTheme.asteroidField,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 18.0,
   ),
@@ -67,6 +72,7 @@ final List<MissionConfig> missions = [
     windX: 40,
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.deepSpace,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 18.0,
   ),
@@ -81,6 +87,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: true,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.moonbase,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 20.0,
   ),
@@ -95,6 +102,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.spaceStation,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 25.0,
     startX: 0.2,  // Start on left side (20% from left)
@@ -113,6 +121,7 @@ final List<MissionConfig> missions = [
     windX: -20,  // Slight headwind
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.earth,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 45.0,
     startX: 0.1,   // Start far left, ground level
@@ -131,6 +140,7 @@ final List<MissionConfig> missions = [
     windX: 15,
     nightMode: false,
     hazardsEnabled: true,
+    backgroundTheme: BackgroundTheme.spaceStation,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 40.0,
     startX: 0.5,   // Center
@@ -149,6 +159,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.marsColony,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 35.0,
     startX: 0.15,  // Left wall, low
@@ -167,6 +178,7 @@ final List<MissionConfig> missions = [
     windX: -25,  // Wind makes vertical climb harder
     nightMode: false,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.spaceStation,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 35.0,
     startX: 0.5,   // Center bottom
@@ -185,6 +197,7 @@ final List<MissionConfig> missions = [
     windX: 40,  // Strong crosswind
     nightMode: false,
     hazardsEnabled: true,
+    backgroundTheme: BackgroundTheme.moonbase,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 45.0,
     startX: 0.2,   // Left rim
@@ -203,6 +216,7 @@ final List<MissionConfig> missions = [
     windX: 0,
     nightMode: true,
     hazardsEnabled: false,
+    backgroundTheme: BackgroundTheme.nebula,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 50.0,
     startX: 0.05,  // Extreme left
@@ -221,6 +235,7 @@ final List<MissionConfig> missions = [
     windX: 50,  // Fierce wind
     nightMode: false,
     hazardsEnabled: true,
+    backgroundTheme: BackgroundTheme.asteroidField,
     maxLandingSpeed: 140.0,
     maxTimeSeconds: 60.0,
     startX: 0.1,   // Bottom left corner

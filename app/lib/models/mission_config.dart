@@ -1,5 +1,6 @@
 import 'package:flame/components.dart';
 import '../models/flight_recording.dart';
+import '../widgets/mission_background.dart';
 
 class MissionConfig {
   final int stage;
@@ -10,6 +11,7 @@ class MissionConfig {
   final double windX;
   final bool nightMode;
   final bool hazardsEnabled;
+  final BackgroundTheme backgroundTheme;
   
   // Medal scoring thresholds
   final double maxLandingSpeed;  // Maximum safe landing speed (m/s) for scoring
@@ -51,6 +53,7 @@ class MissionConfig {
     required this.windX,
     required this.nightMode,
     required this.hazardsEnabled,
+    this.backgroundTheme = BackgroundTheme.deepSpace,
     this.maxLandingSpeed = 50.0,  // Default max speed
     this.maxTimeSeconds = 15.0,   // Default max time
     this.startX,
