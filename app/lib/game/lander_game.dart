@@ -11,6 +11,7 @@ import '../models/mission_stats.dart';
 import '../models/practice_config.dart';
 import '../models/lander_skin.dart';
 import '../models/daily_challenge.dart';
+import '../models/coop_config.dart';
 import '../services/progression_store.dart';
 import '../services/challenge_manager.dart';
 import '../services/sfx_service.dart';
@@ -45,6 +46,7 @@ class LanderGame extends FlameGame {
     this.onMissionReset,
     this.aiChallengeMode = false,
     this.practiceConfig,
+    this.coopConfig,
   });
 
   final MissionConfig mission;
@@ -52,6 +54,7 @@ class LanderGame extends FlameGame {
   final void Function()? onMissionReset;
   final bool aiChallengeMode;
   final PracticeConfig? practiceConfig;
+  final CoopConfig? coopConfig;
   
   // Flutter UI change notifier (for non-Listenable updates from Flame)
   void Function()? onStateChanged;
@@ -193,14 +196,66 @@ class LanderGame extends FlameGame {
   bool thrustPressed = false;
   bool inputEnabled = true; // disabled during demo
 
+  // Co-op mode input state
+  bool player1ThrustPressed = false;
+  bool player1LeftPressed = false;
+  bool player1RightPressed = false;
+  bool player2ThrustPressed = false;
+  bool player2LeftPressed = false;
+  bool player2RightPressed = false;
+
+  // Alternating turns state
+  ActivePlayer _activePlayer = ActivePlayer.player1;
+  double _turnTimer = 0.0;
+
   // loading state
   bool isLoaded = false;
-  
+
   /// Reset all control inputs to false (called when screen opens)
   void resetControls() {
     leftPressed = false;
     rightPressed = false;
     thrustPressed = false;
+    player1ThrustPressed = false;
+    player1LeftPressed = false;
+    player1RightPressed = false;
+    player2ThrustPressed = false;
+    player2LeftPressed = false;
+    player2RightPressed = false;
+  }
+
+  /// Update combined control state from co-op players
+  void _updateCoopControls() {
+    if (coopConfig == null) return;
+
+    switch (coopConfig!.controlSplit) {
+      case CoopControlSplit.thrustAndRotation:
+        // Player 1: Thrust only, Player 2: Rotation only
+        thrustPressed = player1ThrustPressed;
+        leftPressed = player2LeftPressed;
+        rightPressed = player2RightPressed;
+        break;
+
+      case CoopControlSplit.leftAndRight:
+        // Player 1: Thrust + left, Player 2: Thrust + right
+        thrustPressed = player1ThrustPressed || player2ThrustPressed;
+        leftPressed = player1LeftPressed;
+        rightPressed = player2RightPressed;
+        break;
+
+      case CoopControlSplit.alternatingTurns:
+        // Only active player has control
+        if (_activePlayer == ActivePlayer.player1) {
+          thrustPressed = player1ThrustPressed;
+          leftPressed = player1LeftPressed;
+          rightPressed = player1RightPressed;
+        } else {
+          thrustPressed = player2ThrustPressed;
+          leftPressed = player2LeftPressed;
+          rightPressed = player2RightPressed;
+        }
+        break;
+    }
   }
   
   // HUD display smoothing
@@ -601,6 +656,31 @@ class LanderGame extends FlameGame {
 
     // Don't update if game ended
     if (gameEnded) return;
+
+    // Update co-op controls
+    if (coopConfig != null) {
+      // Handle alternating turns timer
+      if (coopConfig!.controlSplit == CoopControlSplit.alternatingTurns &&
+          coopConfig!.turnDuration != null) {
+        _turnTimer += dt;
+        if (_turnTimer >= coopConfig!.turnDuration!) {
+          // Switch active player
+          _activePlayer = _activePlayer == ActivePlayer.player1
+              ? ActivePlayer.player2
+              : ActivePlayer.player1;
+          _turnTimer = 0.0;
+          _showCoachMessage(
+            _activePlayer == ActivePlayer.player1
+                ? '${coopConfig!.player1Name}\'s Turn!'
+                : '${coopConfig!.player2Name}\'s Turn!',
+            1.5,
+          );
+        }
+      }
+
+      // Update combined control state
+      _updateCoopControls();
+    }
 
     // Apply game speed multiplier (slow motion power-up)
     dt *= gameSpeedMultiplier;

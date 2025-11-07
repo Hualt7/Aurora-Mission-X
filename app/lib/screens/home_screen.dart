@@ -16,6 +16,7 @@ import 'replay_library_screen.dart';
 import 'achievements_screen.dart';
 import 'skins_screen.dart';
 import 'challenges_screen.dart';
+import 'coop_setup_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
@@ -375,6 +376,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         onTap: () {
                           HapticUtils.selection();
                           pushFade(context, const ChallengesScreen());
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
+                        label: 'CO-OP MODE',
+                        icon: Icons.people,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFF6B6B), Color(0xFFFF1493)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          pushFade(context, const CoopSetupScreen());
                         },
                       ),
 
