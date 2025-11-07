@@ -96,17 +96,17 @@ class Challenge {
       objective: ChallengeObjective.values[json['objective'] as int],
       targetCount: json['targetCount'] as int,
       rewardPoints: json['rewardPoints'] as int,
-      icon: _getIconForObjective(ChallengeObjective.values[json['objective'] as int]),
-      color: _getColorForType(ChallengeType.values[json['type'] as int]),
+      icon: getIconForObjective(ChallengeObjective.values[json['objective'] as int]),
+      color: getColorForType(ChallengeType.values[json['type'] as int]),
       startTime: DateTime.fromMillisecondsSinceEpoch(json['startTime'] as int),
       endTime: DateTime.fromMillisecondsSinceEpoch(json['endTime'] as int),
     );
   }
 
-  static IconData _getIconForObjective(ChallengeObjective objective) {
+  static IconData getIconForObjective(ChallengeObjective objective) {
     switch (objective) {
       case ChallengeObjective.landXTimes:
-        return Icons.landing;
+        return Icons.flight_land;
       case ChallengeObjective.scoreXPoints:
         return Icons.stars;
       case ChallengeObjective.collectXPowerUps:
@@ -128,7 +128,7 @@ class Challenge {
     }
   }
 
-  static Color _getColorForType(ChallengeType type) {
+  static Color getColorForType(ChallengeType type) {
     switch (type) {
       case ChallengeType.daily:
         return const Color(0xFF00E0FF); // Cyan

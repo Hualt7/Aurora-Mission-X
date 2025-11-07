@@ -3,7 +3,6 @@ import 'package:flame/game.dart';
 import '../game/lander_game.dart';
 import '../models/mission_config.dart';
 import '../models/coop_config.dart';
-import '../widgets/game_controls.dart';
 import '../theme/aurora_theme.dart';
 
 class CoopGameScreen extends StatefulWidget {
@@ -68,7 +67,7 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
-                      color: _game._activePlayer == ActivePlayer.player1
+                      color: _game.activePlayer == ActivePlayer.player1
                           ? widget.coopConfig.player1Color.withOpacity(0.8)
                           : widget.coopConfig.player2Color.withOpacity(0.8),
                       borderRadius: BorderRadius.circular(8),
@@ -78,7 +77,7 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
                       ),
                     ),
                     child: Text(
-                      _game._activePlayer == ActivePlayer.player1
+                      _game.activePlayer == ActivePlayer.player1
                           ? '${widget.coopConfig.player1Name}\'s Turn'
                           : '${widget.coopConfig.player2Name}\'s Turn',
                       style: const TextStyle(
@@ -222,7 +221,7 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Opacity(
-                opacity: _game._activePlayer == ActivePlayer.player1 ? 1.0 : 0.3,
+                opacity: _game.activePlayer == ActivePlayer.player1 ? 1.0 : 0.3,
                 child: _buildPlayerPanel(
                   playerNumber: 1,
                   color: widget.coopConfig.player1Color,
@@ -250,7 +249,7 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Opacity(
-                opacity: _game._activePlayer == ActivePlayer.player2 ? 1.0 : 0.3,
+                opacity: _game.activePlayer == ActivePlayer.player2 ? 1.0 : 0.3,
                 child: _buildPlayerPanel(
                   playerNumber: 2,
                   color: widget.coopConfig.player2Color,

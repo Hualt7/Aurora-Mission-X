@@ -205,7 +205,7 @@ class LanderGame extends FlameGame {
   bool player2RightPressed = false;
 
   // Alternating turns state
-  ActivePlayer _activePlayer = ActivePlayer.player1;
+  ActivePlayer activePlayer = ActivePlayer.player1;
   double _turnTimer = 0.0;
 
   // loading state
@@ -245,7 +245,7 @@ class LanderGame extends FlameGame {
 
       case CoopControlSplit.alternatingTurns:
         // Only active player has control
-        if (_activePlayer == ActivePlayer.player1) {
+        if (activePlayer == ActivePlayer.player1) {
           thrustPressed = player1ThrustPressed;
           leftPressed = player1LeftPressed;
           rightPressed = player1RightPressed;
@@ -665,12 +665,12 @@ class LanderGame extends FlameGame {
         _turnTimer += dt;
         if (_turnTimer >= coopConfig!.turnDuration!) {
           // Switch active player
-          _activePlayer = _activePlayer == ActivePlayer.player1
+          activePlayer = activePlayer == ActivePlayer.player1
               ? ActivePlayer.player2
               : ActivePlayer.player1;
           _turnTimer = 0.0;
           _showCoachMessage(
-            _activePlayer == ActivePlayer.player1
+            activePlayer == ActivePlayer.player1
                 ? '${coopConfig!.player1Name}\'s Turn!'
                 : '${coopConfig!.player2Name}\'s Turn!',
             1.5,
@@ -726,7 +726,9 @@ class LanderGame extends FlameGame {
           }
 
           // Visual feedback - change checkpoint color
-          checkpoint.paint = Paint()..color = const Color(0xFF00FF00); // Green when touched
+          if (checkpoint is RectangleComponent) {
+            checkpoint.paint = Paint()..color = const Color(0xFF00FF00); // Green when touched
+          }
 
           // Score bonus
           score += (100 * scoreMultiplier).toInt();

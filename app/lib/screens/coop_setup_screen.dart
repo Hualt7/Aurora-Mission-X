@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/coop_config.dart';
 import '../models/mission_config.dart';
+import '../data/missions.dart';
 import '../routes/fade_route.dart';
 import '../widgets/starfield_background.dart';
 import '../widgets/glass_button.dart';
@@ -359,7 +360,7 @@ class _CoopSetupScreenState extends State<CoopSetupScreen> {
 
   void _startCoopMission() {
     // Get mission config for selected stage
-    final mission = MissionConfig.forStage(_selectedStage);
+    final mission = getMissionForStage(_selectedStage);
 
     // Create co-op config
     final coopConfig = CoopConfig(

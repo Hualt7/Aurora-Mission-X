@@ -115,8 +115,8 @@ class ChallengeManager {
       objective: selected.$1,
       targetCount: selected.$2,
       rewardPoints: selected.$4,
-      icon: Challenge._getIconForObjective(selected.$1),
-      color: Challenge._getColorForType(ChallengeType.daily),
+      icon: Challenge.getIconForObjective(selected.$1),
+      color: Challenge.getColorForType(ChallengeType.daily),
       startTime: DateTime(now.year, now.month, now.day),
       endTime: DateTime(now.year, now.month, now.day, 23, 59, 59),
     );
@@ -168,8 +168,8 @@ class ChallengeManager {
       objective: selected.$1,
       targetCount: selected.$2,
       rewardPoints: selected.$4,
-      icon: Challenge._getIconForObjective(selected.$1),
-      color: Challenge._getColorForType(ChallengeType.weekly),
+      icon: Challenge.getIconForObjective(selected.$1),
+      color: Challenge.getColorForType(ChallengeType.weekly),
       startTime: weekStart,
       endTime: weekEnd,
     );

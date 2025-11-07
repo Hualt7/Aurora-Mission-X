@@ -229,3 +229,11 @@ final List<MissionConfig> missions = [
     landingPadY: 0.1,   // Near ceiling
   ),
 ];
+
+/// Get mission config for a specific stage
+MissionConfig getMissionForStage(int stage) {
+  if (stage < 1 || stage > missions.length) {
+    return missions[0]; // Return first mission as fallback
+  }
+  return missions[stage - 1];
+}
