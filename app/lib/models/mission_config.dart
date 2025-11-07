@@ -1,4 +1,5 @@
 import 'package:flame/components.dart';
+import '../models/flight_recording.dart';
 
 class MissionConfig {
   final int stage;
@@ -31,6 +32,16 @@ class MissionConfig {
   final List<Vector2>? checkpoints;  // List of checkpoint positions (null = no checkpoints)
   final bool requireSequential;      // Whether checkpoints must be touched in order
 
+  // Rescue mission
+  final List<Vector2>? astronautPositions; // Positions of astronauts to rescue (null = no rescue)
+
+  // Time trial mode
+  final bool timeTrialMode;          // Whether this is a time trial
+  final FlightRecording? ghostRecording; // Ghost recording to race against
+
+  // Fuel efficiency challenge
+  final bool fuelEfficiencyBonus;    // Award bonus for remaining fuel
+
   const MissionConfig({
     required this.stage,
     required this.title,
@@ -51,5 +62,9 @@ class MissionConfig {
     this.movingPadRange = 100.0,
     this.checkpoints,
     this.requireSequential = true,
+    this.astronautPositions,
+    this.timeTrialMode = false,
+    this.ghostRecording,
+    this.fuelEfficiencyBonus = false,
   });
 }

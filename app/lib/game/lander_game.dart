@@ -20,6 +20,7 @@ import 'environmental_effects.dart';
 import 'flight_recorder.dart';
 import 'collectibles.dart';
 import '../models/power_up.dart';
+import 'rescue_astronaut.dart';
 
 // Flags
 bool kDemoMuteHazards = true;      // hide hazards during demo
@@ -85,6 +86,22 @@ class LanderGame extends FlameGame {
   bool hasShield = false;
   double scoreMultiplier = 1.0;
   double gameSpeedMultiplier = 1.0;
+
+  // Moving landing pad
+  double _padMovementDirection = 1.0; // 1 = right, -1 = left
+  double _padStartX = 0.0; // Original X position
+
+  // Multi-checkpoint system
+  List<PositionComponent> checkpointMarkers = [];
+  Set<int> touchedCheckpoints = {};
+  int nextRequiredCheckpoint = 0;
+
+  // Rescue mission system
+  RescueManager? rescueManager;
+  bool allAstronautsRescued = false;
+
+  // Ghost racing
+  PositionComponent? ghostLander;
 
   // demo
   bool isDemoPlaying = false;
@@ -423,6 +440,51 @@ class LanderGame extends FlameGame {
 
     add(landingPad);
 
+    // Store initial pad position for moving pad
+    _padStartX = landingPad.position.x;
+
+    // Create checkpoints if configured
+    if (mission.checkpoints != null && mission.checkpoints!.isNotEmpty) {
+      for (int i = 0; i < mission.checkpoints!.length; i++) {
+        final checkpointPos = mission.checkpoints![i];
+        final checkpoint = RectangleComponent(
+          position: checkpointPos,
+          size: Vector2(30, 30),
+          paint: Paint()
+            ..color = const Color(0xFFFFD700).withOpacity(0.6), // Gold
+        );
+        add(checkpoint);
+        checkpointMarkers.add(checkpoint);
+      }
+    }
+
+    // Create rescue mission if configured
+    if (mission.astronautPositions != null && mission.astronautPositions!.isNotEmpty) {
+      rescueManager = RescueManager(
+        astronautPositions: mission.astronautPositions!,
+        onRescue: (index) {
+          score += (200 * scoreMultiplier).toInt();
+          _showCoachMessage('Astronaut Rescued! ${rescueManager!.rescuedCount}/${rescueManager!.totalAstronauts}', 2.0);
+        },
+        onAllRescued: () {
+          allAstronautsRescued = true;
+          score += (500 * scoreMultiplier).toInt();
+          _showCoachMessage('All Astronauts Rescued! Bonus +500!', 3.0);
+        },
+      );
+      add(rescueManager!);
+    }
+
+    // Create ghost lander for time trial mode
+    if (mission.timeTrialMode && mission.ghostRecording != null) {
+      ghostLander = RectangleComponent(
+        position: Vector2(size.x / 2 - 60, 90),
+        size: Vector2(40, 40),
+        paint: Paint()..color = const Color(0x8800E0FF), // Semi-transparent cyan
+      );
+      add(ghostLander!);
+    }
+
     // Initialize fuel from mission config
     fuel = mission.startingFuel;
 
@@ -538,6 +600,65 @@ class LanderGame extends FlameGame {
 
     // Check collectible collisions
     collectibleManager?.checkCollisions(lander);
+
+    // Update moving landing pad
+    if (mission.movingPad && !gameEnded) {
+      final newX = landingPad.position.x + (mission.movingPadSpeed * _padMovementDirection * dt);
+
+      // Check bounds and reverse direction
+      if (newX > _padStartX + mission.movingPadRange) {
+        _padMovementDirection = -1.0;
+        landingPad.position.x = _padStartX + mission.movingPadRange;
+      } else if (newX < _padStartX - mission.movingPadRange) {
+        _padMovementDirection = 1.0;
+        landingPad.position.x = _padStartX - mission.movingPadRange;
+      } else {
+        landingPad.position.x = newX;
+      }
+    }
+
+    // Check checkpoint collisions
+    if (checkpointMarkers.isNotEmpty && !gameEnded) {
+      for (int i = 0; i < checkpointMarkers.length; i++) {
+        // Skip if already touched
+        if (touchedCheckpoints.contains(i)) continue;
+
+        // Skip if requires sequential and not the next one
+        if (mission.requireSequential && i != nextRequiredCheckpoint) continue;
+
+        final checkpoint = checkpointMarkers[i];
+        final distance = lander.position.distanceTo(checkpoint.position);
+
+        if (distance < 50) { // Collision radius
+          touchedCheckpoints.add(i);
+          if (mission.requireSequential) {
+            nextRequiredCheckpoint++;
+          }
+
+          // Visual feedback - change checkpoint color
+          checkpoint.paint = Paint()..color = const Color(0xFF00FF00); // Green when touched
+
+          // Score bonus
+          score += (100 * scoreMultiplier).toInt();
+          _showCoachMessage('Checkpoint ${i + 1}/${checkpointMarkers.length}!', 2.0);
+        }
+      }
+    }
+
+    // Check rescue collisions
+    rescueManager?.checkCollisions(lander);
+
+    // Update ghost lander for time trial mode
+    if (mission.timeTrialMode && ghostLander != null && mission.ghostRecording != null) {
+      final recording = mission.ghostRecording!;
+      // Find frame closest to current elapsed time
+      final targetFrame = recording.frames.firstWhere(
+        (frame) => frame.timestamp >= elapsedTime,
+        orElse: () => recording.frames.last,
+      );
+      ghostLander!.position = targetFrame.position.clone();
+      ghostLander!.angle = targetFrame.angle;
+    }
 
     // Track elapsed time
     elapsedTime += dt;
@@ -1404,6 +1525,19 @@ class LanderGame extends FlameGame {
         score += 10;
       } else {
         score += 4;
+      }
+
+      // Fuel efficiency bonus
+      if (mission.fuelEfficiencyBonus && fuel > 0) {
+        final fuelBonus = (fuel * 5).toInt(); // 5 points per 1% fuel remaining
+        score += (fuelBonus * scoreMultiplier).toInt();
+        _showCoachMessage('Fuel Efficiency Bonus: +$fuelBonus!', 2.5);
+      }
+
+      // Rescue mission completion check
+      if (rescueManager != null && !allAstronautsRescued) {
+        subtitle = '$subtitle (${rescueManager!.rescuedCount}/${rescueManager!.totalAstronauts} rescued)';
+        advice = 'Rescue all astronauts for full score!';
       }
     }
 
