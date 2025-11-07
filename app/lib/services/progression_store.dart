@@ -6,6 +6,7 @@ import '../models/mission_stats.dart';
 import '../models/flight_recording.dart';
 import '../models/achievement.dart';
 import '../models/lander_skin.dart';
+import '../models/prestige.dart';
 import 'leaderboard_store.dart';
 
 /// Service for managing mission progression and medals using SharedPreferences
@@ -17,6 +18,7 @@ class ProgressionStore {
   static const _kAchievements = 'achievements_v1';
   static const _kSkins = 'skins_v1';
   static const _kSelectedSkin = 'selected_skin';
+  static const _kPrestige = 'prestige_v1';
 
   // In-memory cache
   static final Map<int, MissionStats> _missionCache = {};
@@ -24,6 +26,7 @@ class ProgressionStore {
   static final Map<int, List<FlightRecording>> _replayCache = {};
   static final Map<AchievementType, AchievementProgress> _achievementCache = {};
   static final Map<LanderSkinType, SkinUnlockData> _skinCache = {};
+  static final Map<int, StagePrestige> _prestigeCache = {};
   static bool _isLoaded = false;
   static bool _tutorialCompleted = false;
   static LanderSkinType _selectedSkin = LanderSkinType.default_;
@@ -141,6 +144,21 @@ class ProgressionStore {
       _selectedSkin = LanderSkinType.values[selectedSkinIndex];
     }
 
+    // Load prestige data
+    final prestigeJson = prefs.getString(_kPrestige);
+    if (prestigeJson != null) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(prestigeJson);
+        _prestigeCache.clear();
+        data.forEach((key, value) {
+          final stage = int.parse(key);
+          _prestigeCache[stage] = StagePrestige.fromJson(value);
+        });
+      } catch (e) {
+        print('Error loading prestige: $e');
+      }
+    }
+
     _isLoaded = true;
   }
 
@@ -185,6 +203,13 @@ class ProgressionStore {
 
     // Save selected skin
     await prefs.setInt(_kSelectedSkin, _selectedSkin.index);
+
+    // Save prestige data
+    final prestigeData = <String, dynamic>{};
+    _prestigeCache.forEach((stage, prestige) {
+      prestigeData[stage.toString()] = prestige.toJson();
+    });
+    await prefs.setString(_kPrestige, jsonEncode(prestigeData));
   }
 
   // ========== MISSION PROGRESSION ==========
@@ -628,6 +653,65 @@ class ProgressionStore {
     _skinCache[type] = SkinUnlockData(type: type, unlocked: true);
     await _save();
     print('🎨 Skin unlocked: $type');
+  }
+
+  // ========== PRESTIGE SYSTEM ==========
+
+  /// Get prestige data for a stage
+  static StagePrestige getPrestige(int stage) {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _prestigeCache[stage] ?? StagePrestige(
+      stage: stage,
+      highestCompleted: PrestigeTier.normal,
+      currentTier: PrestigeTier.normal,
+      totalPrestigeScore: 0,
+    );
+  }
+
+  /// Set the current prestige tier for a stage
+  static Future<void> setPrestigeTier(int stage, PrestigeTier tier) async {
+    if (!_isLoaded) await load();
+
+    final current = getPrestige(stage);
+    _prestigeCache[stage] = current.copyWith(currentTier: tier);
+    await _save();
+    print('🏆 Stage $stage prestige tier set to: $tier');
+  }
+
+  /// Complete a prestige level for a stage
+  static Future<void> completePrestige(int stage, PrestigeTier tier, int score) async {
+    if (!_isLoaded) await load();
+
+    final current = getPrestige(stage);
+
+    // Update highest completed if this is better
+    final newHighest = tier.index > current.highestCompleted.index
+        ? tier
+        : current.highestCompleted;
+
+    _prestigeCache[stage] = current.copyWith(
+      highestCompleted: newHighest,
+      totalPrestigeScore: current.totalPrestigeScore + score,
+    );
+
+    await _save();
+    print('🏆 Stage $stage completed at $tier prestige! Total score: ${current.totalPrestigeScore + score}');
+  }
+
+  /// Get all prestige data
+  static Map<int, StagePrestige> getAllPrestige() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return Map.unmodifiable(_prestigeCache);
+  }
+
+  /// Check if a stage has any prestige progress
+  static bool hasPrestigeProgress(int stage) {
+    final prestige = getPrestige(stage);
+    return prestige.highestCompleted != PrestigeTier.normal;
   }
 }
 
