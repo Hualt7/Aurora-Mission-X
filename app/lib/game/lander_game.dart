@@ -9,6 +9,7 @@ import '../models/mission_config.dart';
 import '../models/medal.dart';
 import '../models/mission_stats.dart';
 import '../models/practice_config.dart';
+import '../models/lander_skin.dart';
 import '../services/progression_store.dart';
 import '../services/sfx_service.dart';
 import 'hazard_manager.dart';
@@ -286,6 +287,11 @@ class LanderGame extends FlameGame {
     final landerPosition = Vector2(startPosX, startPosY);
     final landerSize = Vector2(40, 40);
     
+    // Get selected skin color
+    final selectedSkinType = ProgressionStore.getSelectedSkin();
+    final selectedSkin = LanderSkin.getSkin(selectedSkinType);
+    final landerColor = selectedSkin.primaryColor;
+
     if (useSpriteLander && _userLanderSprite != null) {
       lander = SpriteComponent(
         sprite: _userLanderSprite!,
@@ -297,9 +303,9 @@ class LanderGame extends FlameGame {
       lander = RectangleComponent(
         position: landerPosition,
         size: landerSize,
-        paint: Paint()..color = const Color(0xFFFFFFFF),
+        paint: Paint()..color = landerColor,
       );
-      print('⚠️ Created RectangleComponent fallback for user lander (sprite was null: ${_userLanderSprite == null})');
+      print('⚠️ Created RectangleComponent fallback for user lander with skin: ${selectedSkin.name}');
     }
     add(lander);
     
