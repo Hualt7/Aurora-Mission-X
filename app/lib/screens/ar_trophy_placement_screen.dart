@@ -267,7 +267,7 @@ class _ArTrophyPlacementScreenState extends State<ArTrophyPlacementScreen> {
                     ),
                     const SizedBox(width: 8),
                     const Text(
-                      'AR TROPHY ROOM',
+                      'TROPHY ROOM',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,

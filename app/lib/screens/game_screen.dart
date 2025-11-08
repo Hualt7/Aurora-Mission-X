@@ -523,7 +523,7 @@ class _GameScreenState extends State<GameScreen> {
                                         ),
                                         const SizedBox(width: 12),
                                         AuroraButton(
-                                          label: 'VIEW STATS',
+                                          label: 'STATS',
                                           onTap: () {
                                             final recording = game.getFlightRecording();
                                             if (recording != null) {
@@ -538,7 +538,7 @@ class _GameScreenState extends State<GameScreen> {
                                           filled: false,
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 12,
-                                            horizontal: 16,
+                                            horizontal: 20,
                                           ),
                                         ),
                                       ],

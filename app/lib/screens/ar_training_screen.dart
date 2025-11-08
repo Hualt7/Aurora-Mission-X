@@ -216,7 +216,7 @@ class _ArTrainingScreenState extends State<ArTrainingScreen> {
                         ),
                         const SizedBox(width: 8),
                         const Text(
-                          'AR TRAINING COURSE',
+                          'AR TRAINING',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
