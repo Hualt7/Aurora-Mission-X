@@ -94,15 +94,61 @@ class _CoopGameScreenState extends State<CoopGameScreen> {
             // Control panels
             _buildControlPanels(),
 
-            // Back button
-            Positioned(
-              top: 16,
-              left: 16,
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: AuroraTheme.cyan),
-                onPressed: () => Navigator.of(context).pop(),
+            // Retry/Exit buttons (shown when game ends)
+            if (_game.gameEnded)
+              Positioned(
+                bottom: 200,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton(
+                        onPressed: () {
+                          _game.resetMission();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AuroraTheme.cyan,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 24,
+                          ),
+                        ),
+                        child: const Text(
+                          'RETRY',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.grey[800],
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 24,
+                          ),
+                        ),
+                        child: const Text(
+                          'EXIT',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),
