@@ -238,10 +238,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             SafeArea(
               child: FadeTransition(
                 opacity: _fadeIn,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    children: [
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      children: [
                       Align(
                         alignment: Alignment.topRight,
                         child: Padding(
@@ -262,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                       ),
 
-                      const Spacer(flex: 2),
+                      const SizedBox(height: 60),
 
                       const AuroraTitle(text: 'AURORA MISSION X', fontSize: 36),
                       Gap.sm,
@@ -277,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         textAlign: TextAlign.center,
                       ),
 
-                      const Spacer(flex: 1),
+                      const SizedBox(height: 30),
 
                       AnimatedBuilder(
                         animation: _pulseCtrl,
@@ -431,7 +432,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         },
                       ),
 
-                      const Spacer(flex: 3),
+                      const SizedBox(height: 40),
 
                       const Padding(
                         padding: EdgeInsets.only(bottom: 28),
@@ -447,6 +448,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                       ),
                     ],
+                    ),
                   ),
                 ),
               ),

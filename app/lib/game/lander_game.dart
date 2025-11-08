@@ -2,8 +2,6 @@ import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_audio/flame_audio.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../models/mission_config.dart';
 import '../models/medal.dart';
@@ -20,7 +18,6 @@ import 'hazard_manager.dart';
 import 'ai_controller.dart';
 import 'thruster.dart';
 import 'demo_runner.dart';
-import '../data/demos.dart';
 import 'environmental_effects.dart';
 import 'flight_recorder.dart';
 import 'collectibles.dart';
@@ -196,6 +193,7 @@ class LanderGame extends FlameGame {
   bool rightPressed = false;
   bool thrustPressed = false;
   bool inputEnabled = true; // disabled during demo
+  bool _wasThrusterActive = false; // Track thruster state for audio
 
   // Co-op mode input state
   bool player1ThrustPressed = false;
@@ -889,6 +887,12 @@ class LanderGame extends FlameGame {
     // Toggle player thruster based on thrust input
     final showPlayerFlame = thrustPressed && fuel > 0 && !missionFinished;
     _playerThruster?.setActive(showPlayerFlame);
+
+    // Engine sound removed per user request (was annoying)
+    // if (showPlayerFlame && !_wasThrusterActive) {
+    //   SFXService().playEngine();
+    // }
+    _wasThrusterActive = showPlayerFlame;
 
     // Set thruster intensity based on current thrust level
     if (_playerThruster != null) {
@@ -1778,12 +1782,16 @@ class LanderGame extends FlameGame {
 
     // Play sound effects and haptics based on outcome
     if (!isDemoPlaying) {
-      if (titleNow == "HIT HAZARD ❌") {
-        SFXService().onHazardHit();
-      } else if (playerCrashed) {
-        SFXService().onCrash();
-      } else if (playerLandedSafe) {
-        SFXService().onLanding();
+      try {
+        if (titleNow == "HIT HAZARD ❌") {
+          SFXService().onHazardHit();
+        } else if (playerCrashed) {
+          SFXService().onCrash();
+        } else if (playerLandedSafe) {
+          SFXService().onLanding();
+        }
+      } catch (e) {
+        print('⚠️ Error playing sound effect: $e');
       }
     }
 

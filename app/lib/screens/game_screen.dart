@@ -6,7 +6,6 @@ import '../models/mission_config.dart';
 import '../models/medal.dart';
 import '../models/practice_config.dart';
 import '../widgets/starfield_background.dart';
-import '../widgets/mission_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
 import 'replay_viewer_screen.dart';

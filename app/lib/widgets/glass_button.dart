@@ -147,14 +147,18 @@ class _GlassButtonState extends State<GlassButton>
                     ),
                     const SizedBox(width: 10),
                   ],
-                  Text(
-                    widget.label ?? '',
-                    style: TextStyle(
-                      fontFamily: 'Orbitron',
-                      fontSize: 14,
-                      color: widget.filled ? Colors.white : colors[0],
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
+                  Flexible(
+                    child: Text(
+                      widget.label ?? '',
+                      style: TextStyle(
+                        fontFamily: 'Orbitron',
+                        fontSize: 14,
+                        color: widget.filled ? Colors.white : colors[0],
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
                   ),
                 ],

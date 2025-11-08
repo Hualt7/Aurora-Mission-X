@@ -51,9 +51,10 @@ class SFXService {
               audioFocus: AndroidAudioFocus.gainTransientMayDuck,
             ),
             iOS: AudioContextIOS(
-              category: AVAudioSessionCategory.ambient,
+              category: AVAudioSessionCategory.playback,
               options: {
                 AVAudioSessionOptions.mixWithOthers,
+                AVAudioSessionOptions.duckOthers,
               },
             ),
           ),
@@ -74,7 +75,7 @@ class SFXService {
       print('🎵 Pre-caching audio files...');
       await FlameAudio.audioCache.loadAll([
         _crashFile,
-        _engineFile,
+        // _engineFile, // Engine sound removed per user request
         _touchdownFile,
       ]);
       print('✅ Audio files pre-cached');
@@ -119,14 +120,18 @@ class SFXService {
   /// Play engine/thruster sound effect
   Future<void> playEngine() async {
     if (!SettingsStore.enableSfx || !_audioAvailable) return;
+    print('🚀 Playing engine sound...');
     try {
       await FlameAudio.play(_engineFile, volume: 0.4);
+      print('✅ Engine sound played via FlameAudio');
     } catch (e) {
+      print('❌ FlameAudio failed: $e');
       if (!kIsWeb) {
         try {
           await _fallbackPlayer.stop();
           await _fallbackPlayer.setVolume(1.0);
           await _fallbackPlayer.play(AssetSource('audio/' + _engineFile));
+          print('✅ Engine sound played via fallback');
         } catch (e2) {
           print('⚠️ Fallback engine sound failed: $e2');
         }
@@ -136,15 +141,22 @@ class SFXService {
 
   /// Play touchdown/landing sound effect
   Future<void> playTouchdown() async {
-    if (!SettingsStore.enableSfx || !_audioAvailable) return;
+    if (!SettingsStore.enableSfx || !_audioAvailable) {
+      print('🔇 Touchdown sound disabled or unavailable');
+      return;
+    }
+    print('🎵 Playing touchdown sound...');
     try {
       await FlameAudio.play(_touchdownFile, volume: 0.6);
+      print('✅ Touchdown sound played via FlameAudio');
     } catch (e) {
+      print('❌ FlameAudio failed: $e');
       if (!kIsWeb) {
         try {
           await _fallbackPlayer.stop();
           await _fallbackPlayer.setVolume(1.0);
           await _fallbackPlayer.play(AssetSource('audio/' + _touchdownFile));
+          print('✅ Touchdown sound played via fallback');
         } catch (e2) {
           print('⚠️ Fallback touchdown sound failed: $e2');
         }
