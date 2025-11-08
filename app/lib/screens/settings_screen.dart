@@ -7,6 +7,9 @@ import '../services/settings_store.dart';
 import '../services/settings_service.dart';
 import '../services/progression_store.dart';
 import '../widgets/starfield_background.dart';
+import '../widgets/aurora_card.dart';
+import '../widgets/aurora_button.dart';
+import '../theme/aurora_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -100,43 +103,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x660A0F1A),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.4),
-                            width: 1,
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.arrow_back,
-                              color: Color(0xFF00E0FF),
-                              size: 18,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'BACK',
-                              style: TextStyle(
-                                color: Color(0xFF00E0FF),
-                                fontFamily: 'Orbitron',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    AuroraButton(
+                      label: 'BACK',
+                      icon: Icons.arrow_back,
+                      filled: false,
+                      variant: AuroraButtonVariant.primary,
+                      size: AuroraButtonSize.small,
+                      onPressed: () => Navigator.pop(context),
                     ),
                   ],
                 ),
@@ -188,24 +161,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Section A: Gameplay
-                      Container(
+                      AuroraCard(
+                        glowColor: AuroraTheme.cyan,
                         margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0x1100E0FF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.5),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.3),
-                              blurRadius: 12,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
