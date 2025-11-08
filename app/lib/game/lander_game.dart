@@ -705,17 +705,14 @@ class LanderGame extends FlameGame {
       _updateCoopControls();
     }
 
-    // Check collectible collisions BEFORE applying speed multiplier
-    // This prevents stuttering by ensuring collision detection happens at normal speed
-    if (collectibleManager != null && !gameEnded) {
-      collectibleManager!.checkCollisions(lander);
-    }
-
     // Apply game speed multiplier (slow motion power-up)
     dt *= gameSpeedMultiplier;
 
     // Update power-ups
     _updatePowerUps(dt);
+
+    // Check collectible collisions
+    collectibleManager?.checkCollisions(lander);
 
     // Update moving landing pad
     if (mission.movingPad && !gameEnded) {
@@ -1458,18 +1455,14 @@ class LanderGame extends FlameGame {
   void _handlePowerUpCollect(PowerUpType type) {
     final config = PowerUpConfig.getConfig(type);
 
-    // Add visual flash effect based on power-up type
-    Color flashColor;
     switch (type) {
       case PowerUpType.fuelCanister:
-        flashColor = const Color(0xFF00FF88); // Green flash
         // Instant fuel restore
         fuel = (fuel + config.effectValue).clamp(0, 100);
         _showCoachMessage('⛽ +${config.effectValue.toInt()}% Fuel!', 2.0);
         break;
 
       case PowerUpType.shield:
-        flashColor = const Color(0xFF00B8FF); // Blue flash
         // Activate shield for duration
         hasShield = true;
         _activePowerUps.add(ActivePowerUp(
@@ -1480,7 +1473,6 @@ class LanderGame extends FlameGame {
         break;
 
       case PowerUpType.scoreMultiplier:
-        flashColor = const Color(0xFFFFD700); // Gold flash
         // Activate score multiplier
         scoreMultiplier = config.effectValue;
         _activePowerUps.add(ActivePowerUp(
@@ -1491,7 +1483,6 @@ class LanderGame extends FlameGame {
         break;
 
       case PowerUpType.slowMotion:
-        flashColor = const Color(0xFFFF00FF); // Magenta flash
         // Activate slow motion
         gameSpeedMultiplier = config.effectValue;
         _activePowerUps.add(ActivePowerUp(
@@ -1501,17 +1492,6 @@ class LanderGame extends FlameGame {
         _showCoachMessage('⏱️ Slow Motion!', 2.0);
         break;
     }
-
-    // Create and add the visual flash overlay
-    final flashOverlay = CollectionFlashOverlay(
-      color: flashColor,
-      gameSize: size,
-      duration: 0.3,
-    );
-    add(flashOverlay);
-
-    // Add camera shake for impact feel
-    _triggerCameraShake(3.0);
 
     // Add score bonus
     score += (config.scoreBonus * scoreMultiplier).toInt();
