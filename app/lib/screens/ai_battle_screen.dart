@@ -13,13 +13,6 @@ class AiBattleScreen extends StatefulWidget {
 class _AiBattleScreenState extends State<AiBattleScreen> {
   late LanderGame game;
 
-  String _formatCopilotCoach(String text) {
-    if (text.startsWith('AURORA:')) {
-      return text.replaceFirst('AURORA:', 'AURORA (COPILOT):');
-    }
-    return 'AURORA (COPILOT): $text';
-  }
-
   @override
   void initState() {
     super.initState();
@@ -169,7 +162,7 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                       ],
                     ),
                     child: Text(
-                      _formatCopilotCoach(game.coachMessage),
+                      game.coachMessage,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -190,10 +183,11 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                 bottom: 0,
                 width: screenW / 3,
                 height: 120,
-                child: GestureDetector(
-                  onTapDown: (_) => game.leftPressed = true,
-                  onTapUp: (_) => game.leftPressed = false,
-                  onTapCancel: () => game.leftPressed = false,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => game.leftPressed = true,
+                  onPointerUp: (_) => game.leftPressed = false,
+                  onPointerCancel: (_) => game.leftPressed = false,
                   child: Container(
                     decoration: BoxDecoration(
                       color: const Color(0x2200FF00),
@@ -220,10 +214,11 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                 bottom: 0,
                 width: screenW / 3,
                 height: 120,
-                child: GestureDetector(
-                  onTapDown: (_) => game.thrustPressed = true,
-                  onTapUp: (_) => game.thrustPressed = false,
-                  onTapCancel: () => game.thrustPressed = false,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => game.thrustPressed = true,
+                  onPointerUp: (_) => game.thrustPressed = false,
+                  onPointerCancel: (_) => game.thrustPressed = false,
                   child: Container(
                     decoration: BoxDecoration(
                       color: const Color(0x22FF0000),
@@ -250,10 +245,11 @@ class _AiBattleScreenState extends State<AiBattleScreen> {
                 bottom: 0,
                 width: screenW / 3,
                 height: 120,
-                child: GestureDetector(
-                  onTapDown: (_) => game.rightPressed = true,
-                  onTapUp: (_) => game.rightPressed = false,
-                  onTapCancel: () => game.rightPressed = false,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => game.rightPressed = true,
+                  onPointerUp: (_) => game.rightPressed = false,
+                  onPointerCancel: (_) => game.rightPressed = false,
                   child: Container(
                     decoration: BoxDecoration(
                       color: const Color(0x220000FF),

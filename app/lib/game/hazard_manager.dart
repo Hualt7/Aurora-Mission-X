@@ -159,6 +159,9 @@ class HazardManager extends Component {
 
   /// Return true if any hazard hits the lander
   bool checkLanderCollision(Rect landerRect) {
+    // Only check collision if hazards are enabled (prevents invisible collisions)
+    if (!enabled) return false;
+
     for (final h in _hazards) {
       if (h.checkCollisionWithLander(landerRect)) {
         return true;
@@ -177,8 +180,9 @@ class HazardManager extends Component {
   bool get shouldRenderHazards => true;
 
   /// Render all active hazards
+  /// Note: Always renders hazards regardless of enabled flag to prevent flashing/disappearing
   void renderAll(Canvas canvas) {
-    if (!enabled) return;
+    // Render all hazards that exist, even if spawning/collision is disabled
     for (final h in _hazards) {
       canvas.save();
       canvas.translate(h.position.x, h.position.y);

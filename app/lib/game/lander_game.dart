@@ -63,7 +63,7 @@ class LanderGame extends FlameGame {
   late PositionComponent lander;
   PositionComponent? aiLander;
   late RectangleComponent landingPad;
-  RectangleComponent? startPad; // Start pad for stages 7+ (visual only, no collision)
+  RectangleComponent? startPad; // Start pad for stages 7+ (green pad - landing surface)
   
   // Sprite references (for when using sprites)
   Sprite? _userLanderSprite;
@@ -337,11 +337,17 @@ class LanderGame extends FlameGame {
     final double startPosX = mission.startX != null
         ? (size.x * mission.startX!) - 20
         : size.x / 2 - 20;
-    
-    final double startPosY = mission.startY != null
-        ? size.y * mission.startY!
-        : 100;
-    
+
+    // For stages with start pad (7+), spawn lander ON TOP of the pad
+    final double startPosY;
+    if (mission.startX != null && mission.startY != null) {
+      // Lander should spawn on top of start pad, not inside it
+      final double startPadY = size.y * mission.startY!;
+      startPosY = startPadY - 40; // 40 is lander height
+    } else {
+      startPosY = 100; // Default spawn height
+    }
+
     final landerPosition = Vector2(startPosX, startPosY);
     final landerSize = Vector2(40, 40);
     
@@ -422,6 +428,22 @@ class LanderGame extends FlameGame {
 
     // Compute layout constants
     groundY = size.y - uiControlHeight - groundHeight;
+
+    // For stages with custom landing pad positions (elevated platforms),
+    // adjust groundY to be below the lowest point to prevent instant collision
+    if (mission.landingPadY != null || mission.startY != null) {
+      final lowestY = [
+        mission.landingPadY ?? 0,
+        mission.startY ?? 0,
+      ].reduce((a, b) => a > b ? a : b);
+
+      // Only adjust if custom positions are above default ground
+      final customGroundY = size.y * lowestY + 100; // 100px below lowest point
+      if (customGroundY > groundY) {
+        groundY = customGroundY;
+      }
+    }
+
     padY = groundY - landingPadHeight;
 
     // Create START PAD if this is a two-pad stage (stages 7+)
@@ -933,7 +955,6 @@ class LanderGame extends FlameGame {
     }
 
     // Landing collision calculations
-    final double groundY = size.y - uiControlHeight - groundHeight;
     final double landerBottom = lander.position.y + lander.size.y;
 
     // pad collision surface (the top of the pad)
@@ -966,57 +987,154 @@ class LanderGame extends FlameGame {
       showCoachMessage('AURORA: NICE APPROACH. KEEP IT STEADY.');
     }
 
-    // PAD LANDING CHECK
-    if (!gameEnded &&
-        horizontallyOnPad &&
-        landerBottom >= padTopY &&
-        landerBottom <= padTopY + 10) { // small tolerance
+    // BLUE PAD (LANDING PAD) COLLISION CHECK - Solid from all sides
+    // Check for collision with the landing pad from any direction
+    final landerRect = Rect.fromLTWH(
+      lander.position.x,
+      lander.position.y,
+      lander.size.x,
+      lander.size.y,
+    );
+    final landingPadRect = Rect.fromLTWH(
+      landingPad.position.x,
+      landingPad.position.y,
+      landingPad.size.x,
+      landingPad.size.y,
+    );
 
-      // snap to sit exactly on top of the pad
-      lander.position.y = padTopY - lander.size.y;
+    // Check if lander is colliding with the pad
+    if (!gameEnded && landerRect.overlaps(landingPadRect)) {
+      // Determine which side of the pad the lander is hitting
+      final landerCenterY = lander.position.y + lander.size.y / 2;
+      final padCenterY = landingPad.position.y + landingPad.size.y / 2;
 
-      final impactSpeedValue = velocity.y.abs();
-      lastImpactSpeed = impactSpeedValue;
+      // If hitting from above (landing on top)
+      if (landerBottom >= padTopY && landerBottom <= padTopY + 15 && horizontallyOnPad) {
+        // snap to sit exactly on top of the pad
+        lander.position.y = padTopY - lander.size.y;
 
-      final isInvincible = practiceConfig?.invincibilityMode ?? false;
-      if (impactSpeedValue < safeLandingSpeed || isInvincible) {
-        // safe ON PAD (or invincible)
-        _triggerCameraShake(2.0); // Gentle shake on safe landing
-        _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), impactSpeedValue / safeLandingSpeed);
-        _finalizeResult(
-          title: "LANDED SAFE ✅",
-          subtitle: isInvincible && impactSpeedValue >= safeLandingSpeed
-              ? "Landing successful (invincibility enabled)"
-              : "Landing successful",
-          advice: "Excellent control. Pad touchdown confirmed.",
-          awardScore: true,
-          landedOnPad: true,
-        );
-      } else {
-        // too fast ON PAD, still a crash
-        // Shield protects from crash
-        if (hasShield) {
-          hasShield = false; // Shield consumed
-          _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
-          _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
-          _triggerCameraShake(5.0); // Reduced shake
-          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 0.5);
-          // Continue with reduced speed
-          velocity.y = 0;
-          velocity.x *= 0.5;
-        } else {
-          _triggerCameraShake(10.0); // Strong shake on crash
-          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
+        // BLUE PAD WIN CONDITION - Check landing speed
+        final impactSpeedValue = velocity.y.abs();
+        lastImpactSpeed = impactSpeedValue;
+
+        final isInvincible = practiceConfig?.invincibilityMode ?? false;
+        if (impactSpeedValue < safeLandingSpeed || isInvincible) {
+          // Safe landing on BLUE PAD = MISSION WIN!
+          velocity.y = 0; // Stop vertical movement
+          _triggerCameraShake(2.0); // Gentle shake on safe landing
+          _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), impactSpeedValue / safeLandingSpeed);
           _finalizeResult(
-            title: "CRASHED ❌",
-            subtitle: "Hard impact",
-            advice: "Reduce vertical speed before touchdown.",
-            awardScore: false,
+            title: "MISSION SUCCESS ✅",
+            subtitle: isInvincible && impactSpeedValue >= safeLandingSpeed
+                ? "Blue pad reached! (invincibility enabled)"
+                : "Blue pad reached!",
+            advice: "Excellent! You reached the target pad.",
+            awardScore: true,
             landedOnPad: true,
           );
+        } else {
+          // Too fast on BLUE PAD = CRASH (unless shield protects)
+          if (hasShield) {
+            hasShield = false; // Shield consumed
+            _activePowerUps.removeWhere((p) => p.type == PowerUpType.shield);
+            _showCoachMessage('🛡️ Shield Absorbed Impact!', 2.0);
+            _triggerCameraShake(5.0); // Reduced shake
+            _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 0.5);
+            // Continue with reduced speed
+            velocity.y = 0;
+            velocity.x *= 0.5;
+          } else {
+            _triggerCameraShake(10.0); // Strong shake on crash
+            _spawnDustCloud(lander.position + Vector2(lander.size.x / 2, lander.size.y), 1.0);
+            _finalizeResult(
+              title: "CRASHED ❌",
+              subtitle: "Hard impact on blue pad",
+              advice: "Reduce vertical speed before touchdown.",
+              awardScore: false,
+              landedOnPad: true,
+            );
+          }
         }
+        return;
+      }
+      // If hitting from below
+      else if (lander.position.y < landingPad.position.y && landerCenterY < padCenterY) {
+        // Prevent passing through from below
+        lander.position.y = landingPad.position.y + landingPad.size.y;
+        velocity.y = velocity.y.abs() * 0.3; // Bounce slightly downward
+      }
+      // If hitting from the sides
+      else {
+        // Prevent horizontal pass-through
+        final landerCenterX = lander.position.x + lander.size.x / 2;
+        final padCenterX = landingPad.position.x + landingPad.size.x / 2;
+
+        if (landerCenterX < padCenterX) {
+          // Hit from left side
+          lander.position.x = landingPad.position.x - lander.size.x;
+        } else {
+          // Hit from right side
+          lander.position.x = landingPad.position.x + landingPad.size.x;
+        }
+        velocity.x *= -0.3; // Small bounce effect
       }
       return;
+    }
+
+    // GREEN PAD (START PAD) COLLISION CHECK - Solid from all sides (stages 7+)
+    // The start pad acts as a resting surface but doesn't trigger mission success
+    if (startPad != null && !gameEnded) {
+      final startPadRect = Rect.fromLTWH(
+        startPad!.position.x,
+        startPad!.position.y,
+        startPad!.size.x,
+        startPad!.size.y,
+      );
+
+      // Check if lander is colliding with the start pad
+      if (landerRect.overlaps(startPadRect)) {
+        final double startPadTopY = startPad!.position.y;
+        final double startPadLeft = startPad!.position.x;
+        final double startPadRight = startPad!.position.x + startPad!.size.x;
+        final bool horizontallyOnStartPad =
+            landerCenterX >= startPadLeft && landerCenterX <= startPadRight;
+
+        final landerCenterY = lander.position.y + lander.size.y / 2;
+        final padCenterY = startPad!.position.y + startPad!.size.y / 2;
+
+        // If landing on top of the green pad
+        if (landerBottom >= startPadTopY && landerBottom <= startPadTopY + 15 && horizontallyOnStartPad) {
+          // Lander is on the start pad - snap to top and stop falling
+          lander.position.y = startPadTopY - lander.size.y;
+          velocity.y = 0; // Stop vertical movement
+          velocity.x *= 0.95; // Apply slight friction
+
+          // Don't end the mission - just let the lander rest here
+          // Player can thrust to take off toward the blue target pad
+          return; // Skip ground collision check
+        }
+        // If hitting from below
+        else if (lander.position.y < startPad!.position.y && landerCenterY < padCenterY) {
+          // Prevent passing through from below
+          lander.position.y = startPad!.position.y + startPad!.size.y;
+          velocity.y = velocity.y.abs() * 0.3; // Bounce slightly downward
+        }
+        // If hitting from the sides
+        else {
+          // Prevent horizontal pass-through
+          final padCenterX = startPad!.position.x + startPad!.size.x / 2;
+
+          if (landerCenterX < padCenterX) {
+            // Hit from left side
+            lander.position.x = startPad!.position.x - lander.size.x;
+          } else {
+            // Hit from right side
+            lander.position.x = startPad!.position.x + startPad!.size.x;
+          }
+          velocity.x *= -0.3; // Small bounce effect
+        }
+        return;
+      }
     }
 
     // GROUND LANDING CHECK
@@ -1442,9 +1560,16 @@ class LanderGame extends FlameGame {
     final double resetX = mission.startX != null
         ? (size.x * mission.startX!) - 20
         : size.x / 2 - 20;
-    final double resetY = mission.startY != null
-        ? size.y * mission.startY!
-        : 100;
+
+    // For stages with start pad (7+), spawn lander ON TOP of the pad
+    final double resetY;
+    if (mission.startX != null && mission.startY != null) {
+      // Lander should spawn on top of start pad, not inside it
+      final double startPadY = size.y * mission.startY!;
+      resetY = startPadY - 40; // 40 is lander height
+    } else {
+      resetY = 100; // Default spawn height
+    }
     lander.position = Vector2(resetX, resetY);
 
     // refuel from mission config
@@ -1531,12 +1656,9 @@ class LanderGame extends FlameGame {
         hazardManager!.demoMode = true; // Will increase spawn rate
         hazardManager!.reset(); // Clear existing hazards and restart spawning
       }
-    } else {
-      // Other stages: hide hazards during demo
-      if (kDemoMuteHazards && hazardManager != null) {
-        hazardManager!.enabled = false;
-      }
     }
+    // Note: Hazards remain visible during demos for all stages (no longer hidden)
+    // This prevents the flashing/disappearing bug
 
     // Stage 5: Wind Drift Compensation - Keep wind enabled to show animation
     if (stage == 5) {
