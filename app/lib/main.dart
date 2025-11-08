@@ -113,7 +113,7 @@ class JustitiaQuestApp extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: const Color(0xFF1F2937).withOpacity(0.3),
           elevation: 0,
           shape: RoundedRectangleBorder(
