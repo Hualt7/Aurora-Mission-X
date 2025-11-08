@@ -395,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Gap.md,
 
                       GlassButton(
-                        label: 'AR MODE',
+                        label: 'AR',
                         icon: Icons.view_in_ar,
                         filled: false,
                         gradientColors: const [Color(0xFF00E0FF), Color(0xFF00B8CC)],

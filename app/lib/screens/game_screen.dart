@@ -551,12 +551,12 @@ class _GameScreenState extends State<GameScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   AuroraButton(
-                                    label: 'RETRY MISSION',
+                                    label: 'RETRY',
                                     onTap: _handleRetry,
                                     filled: true,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 14,
-                                      horizontal: 20,
+                                      horizontal: 24,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -569,7 +569,7 @@ class _GameScreenState extends State<GameScreen> {
                                     filled: false,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 14,
-                                      horizontal: 20,
+                                      horizontal: 24,
                                     ),
                                   ),
                                 ],
