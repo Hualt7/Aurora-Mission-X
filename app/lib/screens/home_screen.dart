@@ -17,6 +17,7 @@ import 'achievements_screen.dart';
 import 'skins_screen.dart';
 import 'challenges_screen.dart';
 import 'coop_setup_screen.dart';
+import 'theme_demo_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
@@ -243,23 +244,40 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
                       children: [
-                      Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: IconButton(
-                            icon: const Icon(
-                              Icons.settings,
-                              color: Color(0xFF00E0FF),
-                              size: 28,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Theme Demo Button (left)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.palette,
+                                color: Color(0xFF8A2BE2),
+                                size: 28,
+                              ),
+                              onPressed: () {
+                                pushFade(context, const ThemeDemoScreen());
+                              },
+                              iconSize: 40,
+                              padding: const EdgeInsets.all(8),
+                              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                             ),
-                            onPressed: () {
-                              pushFade(context, const SettingsScreen());
-                            },
-                            iconSize: 40,
-                            padding: const EdgeInsets.all(8),
-                            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                          ),
+                            // Settings Button (right)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.settings,
+                                color: Color(0xFF00E0FF),
+                                size: 28,
+                              ),
+                              onPressed: () {
+                                pushFade(context, const SettingsScreen());
+                              },
+                              iconSize: 40,
+                              padding: const EdgeInsets.all(8),
+                              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                            ),
+                          ],
                         ),
                       ),
 

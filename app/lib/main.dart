@@ -10,6 +10,7 @@ import 'screens/training_select_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/ai_battle_screen.dart';
 import 'screens/auth_screen.dart';
+import 'screens/theme_demo_screen.dart';
 import 'data/missions.dart';
 import 'services/settings_store.dart';
 import 'services/progression_store.dart';
@@ -183,6 +184,7 @@ class JustitiaQuestApp extends StatelessWidget {
         '/about': (context) => const AboutScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/ai-battle': (context) => const AiBattleScreen(),
+        '/theme-demo': (context) => const ThemeDemoScreen(),
       },
     );
   }
