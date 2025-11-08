@@ -12,10 +12,10 @@ class Hazard extends PositionComponent {
   }) {
     position = startPos.clone();
     size = Vector2(24, 24);
-    
+
     _rockSprite = rockSprite;
     _useSprite = rockSprite != null;
-    
+
     // Fallback paint for rectangle rendering
     _fillPaint = Paint()
       ..color = const Color(0xFF4A4A4A); // dark rock body
@@ -23,7 +23,7 @@ class Hazard extends PositionComponent {
       ..color = const Color(0xFF9E9E9E) // highlight edge
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
-    
+
     // Random rotation drift
     _rotationSpeed = (math.Random().nextDouble() - 0.5) * 0.5; // -0.25 to 0.25 rad/s
     _rotation = math.Random().nextDouble() * 2 * math.pi; // random initial rotation
@@ -31,7 +31,7 @@ class Hazard extends PositionComponent {
 
   /// Current velocity (px/sec) of this hazard.
   Vector2 velocity;
-  
+
   Sprite? _rockSprite;
   bool _useSprite = false;
   double _rotation = 0.0;
@@ -100,17 +100,17 @@ class HazardManager extends Component {
 
   final Vector2 gameRefSize;
   final double groundY;
-  
+
   final Sprite? _rockSprite;
 
   final List<Hazard> _hazards = [];
   double _spawnTimer = 0.0;
   double _spawnInterval = 1.8; // seconds between spawns (tuned from 1.5 for better gameplay)
   final math.Random _rand = math.Random();
-  
+
   /// Enable/disable hazard spawning and collision (e.g., for demo mode)
   bool enabled = true;
-  
+
   /// Demo mode increases spawn rate for visual impact
   bool _demoMode = false;
   bool get demoMode => _demoMode;
@@ -121,18 +121,20 @@ class HazardManager extends Component {
 
   /// Called manually from LanderGame.update(dt)
   void step(double dt) {
-    if (!shouldRenderHazards || !enabled) return;
-
-    // Move spawn timer forward
-    _spawnTimer += dt;
-    if (_spawnTimer >= _spawnInterval) {
-      _spawnTimer = 0;
-      _spawnHazard();
-    }
-
-    // update and cleanup each hazard
+    // ALWAYS update existing hazards (even if spawning is disabled)
+    // This fixes the flashing bug - hazards keep moving even when spawning is disabled
     for (final h in _hazards) {
       h.update(dt);
+    }
+
+    // Only spawn new hazards if enabled
+    if (enabled) {
+      // Move spawn timer forward
+      _spawnTimer += dt;
+      if (_spawnTimer >= _spawnInterval) {
+        _spawnTimer -= _spawnInterval; // Maintain timing accuracy instead of resetting to 0
+        _spawnHazard();
+      }
     }
 
     // Remove hazards that fell below ground
@@ -183,6 +185,7 @@ class HazardManager extends Component {
   /// Note: Always renders hazards regardless of enabled flag to prevent flashing/disappearing
   void renderAll(Canvas canvas) {
     // Render all hazards that exist, even if spawning/collision is disabled
+    // This is the key fix - always render what exists
     for (final h in _hazards) {
       canvas.save();
       canvas.translate(h.position.x, h.position.y);
@@ -191,4 +194,3 @@ class HazardManager extends Component {
     }
   }
 }
-

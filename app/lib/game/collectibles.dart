@@ -226,11 +226,21 @@ class Collectible extends PositionComponent {
   }
 
   /// Check collision with another component
+  /// Fixed collision detection: properly considers the actual position and size
   bool checkCollision(PositionComponent other) {
     if (_collected) return false;
 
-    final distance = position.distanceTo(other.position);
-    final collisionRadius = (size.x / 2) + (other.size.x / 2);
+    // Calculate center points for both objects
+    final thisCenter = position + (size / 2);
+    final otherCenter = other.position + (other.size / 2);
+
+    // Use center-to-center distance for circular collision
+    final distance = thisCenter.distanceTo(otherCenter);
+
+    // Collision radius is the sum of half-sizes (treating as circles)
+    // Slightly reduced for better gameplay feel (0.8 factor)
+    final collisionRadius = (size.x / 2 + other.size.x / 2) * 0.8;
+
     return distance < collisionRadius;
   }
 }
@@ -309,5 +319,50 @@ class CollectibleManager extends Component {
       collectible.removeFromParent();
     }
     _activeCollectibles.clear();
+  }
+}
+
+/// Visual flash effect overlay component for power-up collection
+class CollectionFlashOverlay extends Component {
+  CollectionFlashOverlay({
+    required this.color,
+    required this.gameSize,
+    this.duration = 0.3,
+  });
+
+  final Color color;
+  final Vector2 gameSize;
+  final double duration;
+
+  double _elapsed = 0;
+  double _opacity = 0.4;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+
+    _elapsed += dt;
+
+    // Fade out
+    _opacity = 0.4 * (1 - (_elapsed / duration));
+
+    if (_elapsed >= duration) {
+      removeFromParent();
+    }
+  }
+
+  @override
+  void render(Canvas canvas) {
+    super.render(canvas);
+
+    // Draw fullscreen flash
+    final paint = Paint()
+      ..color = color.withOpacity(_opacity)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, gameSize.x, gameSize.y),
+      paint,
+    );
   }
 }
