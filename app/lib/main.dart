@@ -64,6 +64,7 @@ class JustitiaQuestApp extends StatelessWidget {
           primary: Color(0xFF00E0FF),
           secondary: Color(0xFF00B8CC),
           background: Color(0xFF0A0F1A),
+          error: Color(0xFFFF2D55),
         ),
         textTheme: const TextTheme(
           headlineLarge: TextStyle(
@@ -71,12 +72,101 @@ class JustitiaQuestApp extends StatelessWidget {
             fontSize: 28,
             color: Color(0xFF00E0FF),
             letterSpacing: 1.5,
+            fontWeight: FontWeight.w700,
+          ),
+          headlineMedium: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 22,
+            color: Color(0xFF00E0FF),
+            letterSpacing: 1.2,
             fontWeight: FontWeight.w600,
+          ),
+          titleLarge: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 18,
+            color: Colors.white,
+            letterSpacing: 1.0,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyLarge: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 16,
+            color: Colors.white70,
+            letterSpacing: 0.5,
           ),
           bodyMedium: TextStyle(
             fontFamily: 'Orbitron',
             fontSize: 14,
             color: Colors.white70,
+          ),
+          bodySmall: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 12,
+            color: Colors.white60,
+          ),
+          labelLarge: TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 14,
+            color: Color(0xFF00E0FF),
+            letterSpacing: 1.2,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        cardTheme: CardTheme(
+          color: const Color(0xFF1F2937).withOpacity(0.3),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(
+              color: Color(0x4D00E0FF),
+              width: 1,
+            ),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF00E0FF),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            textStyle: const TextStyle(
+              fontFamily: 'Orbitron',
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF1F2937).withOpacity(0.3),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(
+              color: Color(0x4D00E0FF),
+              width: 1,
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(
+              color: Color(0x4D00E0FF),
+              width: 1,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(
+              color: Color(0xFF00E0FF),
+              width: 2,
+            ),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
           ),
         ),
       ),

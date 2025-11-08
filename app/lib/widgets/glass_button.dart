@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/aurora_theme.dart';
+
+enum GlassButtonVariant { primary, success, warning, danger, premium, gold }
 
 /// Modern glass morphism button with haptic feedback and smooth animations
 class GlassButton extends StatefulWidget {
@@ -9,6 +12,7 @@ class GlassButton extends StatefulWidget {
   final bool filled;
   final EdgeInsets? padding;
   final List<Color>? gradientColors;
+  final GlassButtonVariant variant;
   final VoidCallback? onPressed;
   final VoidCallback? onTap;
   
@@ -20,6 +24,7 @@ class GlassButton extends StatefulWidget {
     this.filled = false,
     this.padding,
     this.gradientColors,
+    this.variant = GlassButtonVariant.primary,
     this.onPressed,
     this.onTap,
   }) : assert(label != null || child != null, 'Provide either a label or a child');
@@ -84,12 +89,28 @@ class _GlassButtonState extends State<GlassButton>
     _controller.reverse();
   }
   
+  List<Color> _getGradientColors() {
+    if (widget.gradientColors != null) return widget.gradientColors!;
+
+    switch (widget.variant) {
+      case GlassButtonVariant.primary:
+        return [AuroraTheme.cyan, AuroraTheme.cyanSoft];
+      case GlassButtonVariant.success:
+        return [AuroraTheme.green, AuroraTheme.greenSoft];
+      case GlassButtonVariant.warning:
+        return [AuroraTheme.orange, AuroraTheme.orangeSoft];
+      case GlassButtonVariant.danger:
+        return [AuroraTheme.red, AuroraTheme.redSoft];
+      case GlassButtonVariant.premium:
+        return [AuroraTheme.purple, AuroraTheme.purpleSoft];
+      case GlassButtonVariant.gold:
+        return [AuroraTheme.gold, AuroraTheme.goldSoft];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = widget.gradientColors ?? [
-      const Color(0xFF00E0FF),
-      const Color(0xFF8A2BE2),
-    ];
+    final colors = _getGradientColors();
     
     return GestureDetector(
       onTapDown: _isEnabled ? _handleTapDown : null,
@@ -113,25 +134,25 @@ class _GlassButtonState extends State<GlassButton>
                         colors: colors,
                       )
                     : null,
-                color: widget.filled 
-                    ? null 
-                    : Colors.white.withOpacity(_isPressed ? 0.08 : 0.05),
-                borderRadius: BorderRadius.circular(16),
+                color: widget.filled
+                    ? null
+                    : AuroraTheme.backgroundLight.withOpacity(_isPressed ? 0.3 : 0.2),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  width: widget.filled ? 0 : 1.5,
-                  color: colors[0].withOpacity(_isPressed ? 0.8 : 0.4),
+                  width: widget.filled ? 0 : 2,
+                  color: colors[0].withOpacity(_isPressed ? 0.9 : 0.5),
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: colors[0].withOpacity(_glowAnimation.value * 0.4),
-                    blurRadius: _isPressed ? 24 : 16,
-                    spreadRadius: _isPressed ? 2 : 0,
+                    color: colors[0].withOpacity(_glowAnimation.value * 0.5),
+                    blurRadius: (_isPressed ? 28 : 20) * _glowAnimation.value,
+                    spreadRadius: (_isPressed ? 3 : 1) * _glowAnimation.value,
                   ),
                   if (widget.filled)
                     BoxShadow(
-                      color: colors[1].withOpacity(_glowAnimation.value * 0.3),
-                      blurRadius: 20,
-                      spreadRadius: -4,
+                      color: colors[1].withOpacity(_glowAnimation.value * 0.4),
+                      blurRadius: 24,
+                      spreadRadius: -2,
                     ),
                 ],
               ),
