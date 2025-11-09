@@ -3,7 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/game_screen.dart';
-import 'screens/ar_screen.dart';
+// import 'screens/ar_screen.dart'; // Temporarily disabled for production build
 import 'screens/about_screen.dart';
 import 'screens/mission_brief_screen.dart';
 import 'screens/training_select_screen.dart';
@@ -184,7 +184,7 @@ class JustitiaQuestApp extends StatelessWidget {
         '/performance-analysis': (context) => const PerformanceAnalysisScreen(),
         '/game': (context) =>
             GameScreen(mission: missions[0]), // Default to stage 1
-        '/ar': (context) => const ArScreen(),
+        // '/ar': (context) => const ArScreen(), // Temporarily disabled for production build
         '/about': (context) => const AboutScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/ai-battle': (context) => const AiBattleScreen(),

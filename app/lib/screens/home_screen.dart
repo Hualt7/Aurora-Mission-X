@@ -9,7 +9,7 @@ import 'mission_brief_screen.dart';
 import 'about_screen.dart';
 import 'settings_screen.dart';
 import 'leaderboard_screen.dart';
-import 'ar_screen.dart';
+// import 'ar_screen.dart'; // Temporarily disabled for production build
 import 'ai_training_theater_screen.dart';
 import 'practice_mode_screen.dart';
 import 'tutorial_game_screen.dart';
@@ -170,7 +170,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: ElevatedButton(
                         onPressed: () {
                           Navigator.of(context).pop();
-                          pushFade(context, const ArScreen());
+                          // pushFade(context, const ArScreen()); // Temporarily disabled for production build
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('AR mode temporarily unavailable')),
+                          );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.orangeAccent,
@@ -200,7 +203,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       );
     } else {
       // iOS - ARKit is always available, go directly to AR
-      pushFade(context, const ArScreen());
+      // pushFade(context, const ArScreen()); // Temporarily disabled for production build
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('AR mode temporarily unavailable')),
+      );
     }
   }
 
