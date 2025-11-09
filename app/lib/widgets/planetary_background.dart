@@ -239,15 +239,16 @@ class JustitiaSurfacePainter extends CustomPainter {
   void _drawOrganicPatches(Canvas canvas, Size size) {
     final random = math.Random(789);
 
-    for (int i = 0; i < 40; i++) {
+    // Reduced from 40 to 15 patches and removed heavy blur for performance
+    for (int i = 0; i < 15; i++) {
       final x = random.nextDouble() * size.width;
       final y = random.nextDouble() * size.height;
-      final radius = 30.0 + random.nextDouble() * 100;
+      final radius = 30.0 + random.nextDouble() * 80;
 
       final patchGradient = RadialGradient(
         colors: [
-          const Color(0xFF2D0410).withOpacity(0.7), // Very dark reddish black
-          const Color(0xFF4A0614).withOpacity(0.4),
+          const Color(0xFF2D0410).withOpacity(0.5), // Reduced opacity
+          const Color(0xFF4A0614).withOpacity(0.3),
           Colors.transparent,
         ],
         stops: const [0.0, 0.6, 1.0],
@@ -256,8 +257,8 @@ class JustitiaSurfacePainter extends CustomPainter {
       final patchPaint = Paint()
         ..shader = patchGradient.createShader(
           Rect.fromCircle(center: Offset(x, y), radius: radius),
-        )
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 25);
+        );
+        // Removed heavy blur filter for performance
 
       canvas.drawCircle(Offset(x, y), radius, patchPaint);
     }

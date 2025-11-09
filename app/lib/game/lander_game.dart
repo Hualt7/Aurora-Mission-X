@@ -1310,65 +1310,7 @@ class LanderGame extends FlameGame {
     // Draw hazards after everything else
     hazardManager?.renderAll(canvas);
 
-    // Draw enhanced wind streaks for wind missions
-    if (mission.windX != 0 || (isDemoPlaying && currentWindX != 0)) {
-      final windStrength = currentWindX.abs();
-      final windDir = currentWindX > 0 ? 1.0 : -1.0;
-      final t = elapsedTime;
-      
-      // Multiple layers of wind particles for depth - centered on screen
-      // Layer 1: Subtle background streaks
-      final bgStreakPaint = Paint()
-        ..color = const Color(0xFF00E0FF).withOpacity(0.06)
-        ..strokeWidth = 1.5
-        ..style = PaintingStyle.stroke;
-      
-      for (int i = 0; i < 10; i++) {
-        final yBase = (i * 50.0 + (t * 25.0)) % groundY;
-        final xStart = (i * size.x / 10.0 + (t * windStrength * 0.4 * windDir)) % size.x;
-        canvas.drawLine(
-          Offset(xStart, yBase),
-          Offset(xStart + (30.0 * windDir), yBase + 4),
-          bgStreakPaint,
-        );
-      }
-      
-      // Layer 2: Medium intensity flowing lines - full screen coverage
-      final midStreakPaint = Paint()
-        ..color = const Color(0xFF00E0FF).withOpacity(0.14)
-        ..strokeWidth = 2.0
-        ..style = PaintingStyle.stroke;
-      
-      for (int i = 0; i < 7; i++) {
-        final yBase = (i * 70.0 + (t * 60.0)) % groundY;
-        final xStart = (i * size.x / 7.0 + (t * windStrength * 0.7 * windDir)) % size.x;
-        canvas.drawLine(
-          Offset(xStart, yBase),
-          Offset(xStart + (50.0 * windDir), yBase - 6),
-          midStreakPaint,
-        );
-      }
-      
-      // Layer 3: Strong foreground streaks
-      final fgStreakPaint = Paint()
-        ..color = const Color(0xFF00E0FF).withOpacity(0.22)
-        ..strokeWidth = 2.8
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-      
-      for (int i = 0; i < 5; i++) {
-        final yBase = (i * 100.0 + (t * 90.0)) % groundY;
-        final xStart = (i * size.x / 5.0 + (t * windStrength * 1.2 * windDir)) % size.x;
-        
-        // Draw dash-like streaks
-        final dashLength = 60.0;
-        canvas.drawLine(
-          Offset(xStart, yBase),
-          Offset(xStart + (dashLength * windDir), yBase - 10),
-          fgStreakPaint,
-        );
-      }
-    }
+    // Wind visualization is now handled by WindParticles component (no old cyan lines)
 
     // 2. NIGHT OVERLAY
     if (isNight) {
@@ -1684,9 +1626,17 @@ class LanderGame extends FlameGame {
       // Keep wind active for visual effect
       currentWindX = mission.windX;
       _windTargetX = mission.windX;
+      // Update wind particles during demo
+      if (windParticles != null) {
+        windParticles!.windStrength = currentWindX / 30.0;
+      }
     } else if (kDemoMuteWind) {
       currentWindX = 0.0;
       _windTargetX = 0.0;
+      // Turn off wind particles during demo for non-wind stages
+      if (windParticles != null) {
+        windParticles!.windStrength = 0.0;
+      }
     }
 
     // disable player input while demo plays
@@ -1738,7 +1688,7 @@ class LanderGame extends FlameGame {
     isDemoPlaying = false;
     inputEnabled = true;
     _playerThruster?.setActive(false);
-    
+
     // restore hazards/wind
     if (hazardManager != null) {
       hazardManager!.enabled = mission.hazardsEnabled;
@@ -1747,8 +1697,12 @@ class LanderGame extends FlameGame {
     if (kDemoMuteWind) {
       currentWindX = mission.windX;
       _windTargetX = mission.windX;
+      // Restore wind particles
+      if (windParticles != null) {
+        windParticles!.windStrength = currentWindX / 30.0;
+      }
     }
-    
+
     _demo?.removeFromParent();
     _demo = null;
   }
