@@ -346,6 +346,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Gap.md,
 
                       GlassButton(
+                        label: 'LANDING SITE SELECTION',
+                        icon: Icons.map,
+                        filled: false,
+                        gradientColors: const [Color(0xFFFF6B00), Color(0xFFFF8800)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          Navigator.pushNamed(context, '/landing-site-selection');
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
                         label: 'REPLAY LIBRARY',
                         icon: Icons.video_library,
                         filled: false,
