@@ -32,29 +32,6 @@ assets/
   images/, audio/, data/     # Visuals, soundscape, training JSON, RL demo HTML
 ```
 
-## Getting Started
-1. **Install prerequisites**
-   - Flutter 3.24+ (`flutter --version`)
-   - Dart 3.9 (bundled with Flutter)
-   - Android Studio or Xcode for platform toolchains
-2. **Clone and install packages**
-   ```bash
-   git clone https://github.com/Hualt7/justitia_quest.git
-   cd justitia_quest/app
-   flutter pub get
-   ```
-3. **Configure Firebase**
-   - Create a Firebase project and enable Email/Password auth + Cloud Firestore.
-   - Update `Firebase.initializeApp` in `lib/main.dart` with your project keys **or** integrate FlutterFire (`firebase_options.dart`) and import it if you prefer environment-specific configs.
-   - Add `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) to their respective platform folders.
-4. **Set up the Gemini API key (optional)**
-   - During development you can keep the default key in `AuroraOnline._defaultApiKey`, but for production store your own key in secure storage.
-   - The Settings screen allows testers to paste a Gemini API key at runtime; persisted in `SettingsStore`.
-5. **Run the app**
-   ```bash
-   flutter run
-   ```
-
 ## Development Tips
 - Format code with `flutter format lib`.
 - Run `flutter analyze` to keep lints clean.
