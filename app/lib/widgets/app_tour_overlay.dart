@@ -43,7 +43,7 @@ class _AppTourOverlayState extends State<AppTourOverlay>
     );
 
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, -0.3),
+      begin: const Offset(0, 0.3),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _controller,
@@ -62,10 +62,11 @@ class _AppTourOverlayState extends State<AppTourOverlay>
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      top: 0,
+      bottom: 0,
       left: 0,
       right: 0,
       child: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 16),
         child: FadeTransition(
           opacity: _fadeAnimation,
           child: SlideTransition(
