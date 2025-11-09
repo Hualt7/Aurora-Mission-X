@@ -23,6 +23,7 @@ import 'flight_recorder.dart';
 import 'collectibles.dart';
 import '../models/power_up.dart';
 import 'rescue_astronaut.dart';
+import 'components/wind_particles.dart';
 
 // Flags
 bool kDemoMuteHazards = true;      // hide hazards during demo
@@ -79,6 +80,7 @@ class LanderGame extends FlameGame {
 
   // Environmental effects
   MeteorShower? meteorShower;
+  WindParticles? windParticles;
 
   // Flight recording
   FlightRecorder? flightRecorder;
@@ -605,6 +607,14 @@ class LanderGame extends FlameGame {
       add(meteorShower!);
     }
 
+    // Add wind particle effects if wind is present
+    if (mission.windX.abs() > 0.05) {
+      windParticles = WindParticles();
+      windParticles!.updateScreenSize(size.x, size.y);
+      windParticles!.windStrength = mission.windX / 30.0; // Normalize to -1.0 to 1.0
+      add(windParticles!);
+    }
+
     // Initialize flight recorder if enabled (not in demo or AI challenge mode)
     if (enableRecording && !aiChallengeMode) {
       flightRecorder = FlightRecorder(
@@ -831,6 +841,11 @@ class LanderGame extends FlameGame {
       // apply wind as horizontal acceleration
       // feels like "the air is pushing me sideways"
       velocity.x += currentWindX * dt;
+
+      // Update wind particle effects to match current wind
+      if (windParticles != null) {
+        windParticles!.windStrength = currentWindX / 30.0; // Normalize to -1.0 to 1.0
+      }
     }
 
     // Apply thrust (with smoothing)

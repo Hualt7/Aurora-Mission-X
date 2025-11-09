@@ -6,6 +6,7 @@ import '../models/mission_config.dart';
 import '../models/medal.dart';
 import '../models/practice_config.dart';
 import '../widgets/starfield_background.dart';
+import '../widgets/planetary_background.dart';
 import '../widgets/aurora_button.dart';
 import '../ui/spacing.dart';
 import 'replay_viewer_screen.dart';
@@ -116,7 +117,15 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
           ),
-          
+
+          // Layer 2.5: Planetary background for stages 7-14
+          Positioned.fill(
+            child: PlanetaryBackground(stageId: widget.mission.stage),
+          ),
+
+          // Layer 2.6: Planetary horizon
+          PlanetaryHorizon(stageId: widget.mission.stage),
+
           // Layer 3: Game content
           SafeArea(
             child: Stack(
