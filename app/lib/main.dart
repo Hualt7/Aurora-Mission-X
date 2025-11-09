@@ -12,6 +12,7 @@ import 'screens/ai_battle_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/theme_demo_screen.dart';
 import 'screens/landing_site_selection_screen.dart';
+import 'screens/performance_analysis_screen.dart';
 import 'data/missions.dart';
 import 'services/settings_store.dart';
 import 'services/progression_store.dart';
@@ -180,6 +181,7 @@ class JustitiaQuestApp extends StatelessWidget {
         '/mission-brief': (context) => const MissionBriefScreen(),
         '/training-select': (context) => const TrainingSelectScreen(),
         '/landing-site-selection': (context) => const LandingSiteSelectionScreen(),
+        '/performance-analysis': (context) => const PerformanceAnalysisScreen(),
         '/game': (context) =>
             GameScreen(mission: missions[0]), // Default to stage 1
         '/ar': (context) => const ArScreen(),

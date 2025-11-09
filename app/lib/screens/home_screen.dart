@@ -333,6 +333,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Gap.md,
 
                       GlassButton(
+                        label: 'AI PERFORMANCE ANALYSIS',
+                        icon: Icons.psychology,
+                        filled: false,
+                        gradientColors: const [Color(0xFF00E0FF), Color(0xFF8A2BE2)],
+                        onTap: () {
+                          HapticUtils.selection();
+                          Navigator.pushNamed(context, '/performance-analysis');
+                        },
+                      ),
+
+                      Gap.md,
+
+                      GlassButton(
                         label: 'PRACTICE MODE',
                         icon: Icons.tune,
                         filled: false,
