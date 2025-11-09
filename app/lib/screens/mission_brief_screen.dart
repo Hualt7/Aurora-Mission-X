@@ -31,9 +31,10 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
   // Scripted intro briefing from AURORA
   final List<String> _script = const [
     "AURORA: Welcome, Cadet. You're entering the UAE Deep Space Training Program.",
-    "AURORA: Your mission is to master controlled descent and precision landing.",
-    "AURORA: We'll build your skills step by step—thrust control, rotation, targeting.",
-    "AURORA: Every safe landing protects payloads, science, and future crewed missions.",
+    "AURORA: You're training for the MBR Explorer mission to asteroid 269 Justitia—landing in 2035.",
+    "AURORA: Justitia is a 57km asteroid with near-microgravity. Traditional landing techniques don't apply.",
+    "AURORA: We'll build your skills step by step—ultra-low-g thrust control, precision navigation.",
+    "AURORA: Every safe landing brings us closer to unlocking the mysteries of this ancient asteroid.",
     "AURORA: Watch your ALT and VSPD. Fuel is limited. Plan, correct, breathe.",
     "AURORA: Ask me questions anytime. When ready, begin training.",
   ];

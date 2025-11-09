@@ -281,6 +281,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                         textAlign: TextAlign.center,
                       ),
+                      Gap.xs,
+                      const Text(
+                        'Preparing for MBR Explorer — Justitia Landing 2035',
+                        style: TextStyle(
+                          fontFamily: 'Orbitron',
+                          fontSize: 11,
+                          color: Color(0xFF00E0FF),
+                          letterSpacing: 0.8,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
 
                       const SizedBox(height: 30),
 
