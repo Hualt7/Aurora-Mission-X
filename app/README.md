@@ -39,7 +39,7 @@ assets/
    - Android Studio or Xcode for platform toolchains
 2. **Clone and install packages**
    ```bash
-   git clone https://github.com/<<your-org>>/justitia_quest.git
+   git clone https://github.com/Hualt7/justitia_quest.git
    cd justitia_quest/app
    flutter pub get
    ```
