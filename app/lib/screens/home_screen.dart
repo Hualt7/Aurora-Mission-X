@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../widgets/aurora_title.dart';
 import '../widgets/starfield_background.dart';
@@ -21,6 +22,7 @@ import 'theme_demo_screen.dart';
 import '../widgets/aurora_button.dart';
 import '../widgets/glass_button.dart';
 import '../utils/haptic_utils.dart';
+import '../utils/ar_availability.dart';
 import '../ui/spacing.dart';
 import '../services/progression_store.dart';
 import '../theme/aurora_theme.dart';
@@ -80,6 +82,124 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           _showTutorialDialog();
         }
       });
+    }
+  }
+
+  void _launchArMode() {
+    // On Android, show warning about ARCore requirements
+    if (Platform.isAndroid) {
+      showDialog(
+        context: context,
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0A0F1A),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.orangeAccent,
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.orangeAccent.withOpacity(0.5),
+                  blurRadius: 30,
+                  spreadRadius: 5,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.orangeAccent,
+                  size: 48,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'AR Mode Requirements',
+                  style: TextStyle(
+                    fontFamily: 'Orbitron',
+                    color: Colors.orangeAccent,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  ArAvailability.getAndroidRequirements(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          side: const BorderSide(color: Colors.white30),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'CANCEL',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 13,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          pushFade(context, const ArScreen());
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.orangeAccent,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'TRY ANYWAY',
+                          style: TextStyle(
+                            fontFamily: 'Orbitron',
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      // iOS - ARKit is always available, go directly to AR
+      pushFade(context, const ArScreen());
     }
   }
 
@@ -443,7 +563,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         gradientColors: const [Color(0xFF00E0FF), Color(0xFF00B8CC)],
                         onTap: () {
                           HapticUtils.selection();
-                          pushFade(context, const ArScreen());
+                          _launchArMode();
                         },
                       ),
 
