@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../models/daily_challenge.dart';
 import '../services/challenge_manager.dart';
 import '../widgets/starfield_background.dart';
+import '../widgets/aurora_button.dart';
+import '../widgets/aurora_card.dart';
 import '../theme/aurora_theme.dart';
+import '../ui/spacing.dart';
 
 class ChallengesScreen extends StatefulWidget {
   const ChallengesScreen({super.key});
@@ -97,13 +100,18 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                 // Header
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: AuroraTheme.cyan),
-                        onPressed: () => Navigator.of(context).pop(),
+                      AuroraButton(
+                        label: 'BACK',
+                        icon: Icons.arrow_back,
+                        onTap: () => Navigator.of(context).pop(),
+                        filled: false,
+                        variant: AuroraButtonVariant.primary,
+                        size: AuroraButtonSize.small,
                       ),
-                      const SizedBox(width: 8),
+                      Gap.md,
                       const Text(
                         'CHALLENGES',
                         style: TextStyle(
@@ -359,25 +367,12 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
 
               // Claim button
               if (canClaim)
-                ElevatedButton(
-                  onPressed: () => _claimReward(challenge),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: challenge.color,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    'CLAIM',
-                    style: TextStyle(
-                      fontFamily: 'Orbitron',
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
+                AuroraButton(
+                  label: 'CLAIM',
+                  onTap: () => _claimReward(challenge),
+                  filled: true,
+                  variant: AuroraButtonVariant.success,
+                  size: AuroraButtonSize.small,
                 )
               else if (progress.rewardClaimed)
                 Container(

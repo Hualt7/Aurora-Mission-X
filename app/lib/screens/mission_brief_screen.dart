@@ -244,43 +244,13 @@ class _MissionBriefScreenState extends State<MissionBriefScreen> {
                     padding: const EdgeInsets.all(16.0),
                     child: Row(
                       children: [
-                        GestureDetector(
+                        AuroraButton(
+                          label: 'BACK',
+                          icon: Icons.arrow_back,
                           onTap: () => AuroraNav.pop(context),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0x660A0F1A),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xFF00E0FF).withOpacity(0.4),
-                                width: 1,
-                              ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.arrow_back,
-                                  color: Color(0xFF00E0FF),
-                                  size: 18,
-                                ),
-                                SizedBox(width: 6),
-                                Text(
-                                  'BACK',
-                                  style: TextStyle(
-                                    color: Color(0xFF00E0FF),
-                                    fontFamily: 'Orbitron',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          filled: false,
+                          variant: AuroraButtonVariant.primary,
+                          size: AuroraButtonSize.small,
                         ),
                       ],
                     ),

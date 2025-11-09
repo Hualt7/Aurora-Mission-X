@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../theme/aurora_theme.dart';
 import '../widgets/aurora_background.dart';
-import '../widgets/glass_button.dart';
+import '../widgets/aurora_button.dart';
+import '../widgets/aurora_card.dart';
 import '../models/practice_config.dart';
 import '../models/mission_config.dart';
 import '../data/missions.dart';
 import 'game_screen.dart';
+import '../ui/spacing.dart';
 
 class PracticeModeScreen extends StatefulWidget {
   const PracticeModeScreen({super.key});
@@ -33,13 +35,18 @@ class _PracticeModeScreenState extends State<PracticeModeScreen> {
                 // Header
                 Padding(
                   padding: const EdgeInsets.all(16.0),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: AuroraTheme.cyan),
-                        onPressed: () => Navigator.pop(context),
+                      AuroraButton(
+                        label: 'BACK',
+                        icon: Icons.arrow_back,
+                        onTap: () => Navigator.pop(context),
+                        filled: false,
+                        variant: AuroraButtonVariant.primary,
+                        size: AuroraButtonSize.small,
                       ),
-                      const SizedBox(width: 8),
+                      Gap.md,
                       Text(
                         'PRACTICE MODE',
                         style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -122,19 +129,12 @@ class _PracticeModeScreenState extends State<PracticeModeScreen> {
                         const SizedBox(height: 32),
 
                         // Launch Button
-                        GlassButton(
-                          onPressed: _launchPractice,
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16.0),
-                            child: Text(
-                              'LAUNCH PRACTICE',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                          ),
+                        AuroraButton(
+                          label: 'LAUNCH PRACTICE',
+                          onTap: _launchPractice,
+                          filled: true,
+                          variant: AuroraButtonVariant.primary,
+                          size: AuroraButtonSize.medium,
                         ),
                       ],
                     ),
@@ -259,19 +259,12 @@ class _PracticeModeScreenState extends State<PracticeModeScreen> {
   }
 
   Widget _buildPresetButton(String label, PracticeConfig preset) {
-    return GlassButton(
-      onPressed: () => _applyPreset(preset),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12.0),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1,
-          ),
-        ),
-      ),
+    return AuroraButton(
+      label: label,
+      onTap: () => _applyPreset(preset),
+      filled: false,
+      variant: AuroraButtonVariant.primary,
+      size: AuroraButtonSize.small,
     );
   }
 

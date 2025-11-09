@@ -96,43 +96,13 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    GestureDetector(
+                    AuroraButton(
+                      label: 'BACK',
+                      icon: Icons.arrow_back,
                       onTap: () => AuroraNav.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x660A0F1A),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.4),
-                            width: 1,
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.arrow_back,
-                              color: Color(0xFF00E0FF),
-                              size: 18,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'BACK',
-                              style: TextStyle(
-                                color: Color(0xFF00E0FF),
-                                fontFamily: 'Orbitron',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      filled: false,
+                      variant: AuroraButtonVariant.primary,
+                      size: AuroraButtonSize.small,
                     ),
                   ],
                 ),
@@ -232,7 +202,8 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                 child: Column(
                   children: [
                     // DEBUG: Unlock All Stages Button (TODO: Remove before production)
-                    GestureDetector(
+                    AuroraButton(
+                      label: '🔓 UNLOCK ALL STAGES (DEBUG)',
                       onTap: () async {
                         // Unlock all 14 stages for testing (Stage 3 removed)
                         await ProgressionStore.setHighestUnlockedStage(14);
@@ -253,99 +224,34 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                           );
                         }
                       },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFFFF6B00).withOpacity(0.5),
-                            width: 2,
-                          ),
-                          color: const Color(0x11FF6B00),
-                        ),
-                        child: const Text(
-                          '🔓 UNLOCK ALL STAGES (DEBUG)',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Orbitron',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFFF6B00),
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                      ),
+                      filled: false,
+                      variant: AuroraButtonVariant.danger,
+                      size: AuroraButtonSize.medium,
                     ),
                     Gap.md,
                     // Leaderboard button
-                    GestureDetector(
+                    AuroraButton(
+                      label: '🏆 VIEW LEADERBOARD',
                       onTap: () {
                         AuroraNav.pushSlideUp(
                           context: context,
                           page: const LeaderboardScreen(),
                         );
                       },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.5),
-                            width: 2,
-                          ),
-                          color: const Color(0x1100E0FF),
-                        ),
-                        child: const Text(
-                          '🏆 VIEW LEADERBOARD',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Orbitron',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF00E0FF),
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                      ),
+                      filled: false,
+                      variant: AuroraButtonVariant.primary,
+                      size: AuroraButtonSize.medium,
                     ),
                     Gap.md,
                     // AI Challenge (BETA) button
-                    GestureDetector(
+                    AuroraButton(
+                      label: 'AI CHALLENGE (BETA)',
                       onTap: () {
                         Navigator.pushNamed(context, '/ai-battle');
                       },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF00E0FF), Color(0xFF00B8CC)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.6),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: const Text(
-                          'AI CHALLENGE (BETA)',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Orbitron',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 1.4,
-                          ),
-                        ),
-                      ),
+                      filled: true,
+                      variant: AuroraButtonVariant.primary,
+                      size: AuroraButtonSize.medium,
                     ),
                     Gap.md,
                     Text(

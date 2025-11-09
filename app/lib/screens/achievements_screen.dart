@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../models/achievement.dart';
 import '../services/progression_store.dart';
 import '../widgets/starfield_background.dart';
+import '../widgets/aurora_button.dart';
+import '../widgets/aurora_card.dart';
 import '../theme/aurora_theme.dart';
+import '../ui/spacing.dart';
 
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key});
@@ -53,13 +56,18 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 // Header
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: AuroraTheme.cyan),
-                        onPressed: () => Navigator.of(context).pop(),
+                      AuroraButton(
+                        label: 'BACK',
+                        icon: Icons.arrow_back,
+                        onTap: () => Navigator.of(context).pop(),
+                        filled: false,
+                        variant: AuroraButtonVariant.primary,
+                        size: AuroraButtonSize.small,
                       ),
-                      const SizedBox(width: 8),
+                      Gap.md,
                       const Text(
                         'ACHIEVEMENTS',
                         style: TextStyle(
@@ -77,16 +85,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 // Progress summary
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A0F1A).withOpacity(0.8),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AuroraTheme.cyan.withOpacity(0.3),
-                        width: 2,
-                      ),
-                    ),
+                  child: AuroraCard(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [

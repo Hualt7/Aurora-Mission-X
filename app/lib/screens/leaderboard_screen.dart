@@ -199,13 +199,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     children: [
                       // Back button
                       AuroraButton(
-                        label: '← BACK',
+                        label: 'BACK',
+                        icon: Icons.arrow_back,
                         onTap: () => Navigator.pop(context),
                         filled: false,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                          horizontal: 16,
-                        ),
+                        variant: AuroraButtonVariant.primary,
+                        size: AuroraButtonSize.small,
                       ),
                       
                       const SizedBox(width: 16),

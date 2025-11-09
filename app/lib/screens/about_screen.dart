@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/aurora_button.dart';
+import '../widgets/aurora_card.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -22,43 +24,13 @@ class AboutScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    GestureDetector(
+                    AuroraButton(
+                      label: 'BACK',
+                      icon: Icons.arrow_back,
                       onTap: () => Navigator.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x660A0F1A),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.4),
-                            width: 1,
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.arrow_back,
-                              color: Color(0xFF00E0FF),
-                              size: 18,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'BACK',
-                              style: TextStyle(
-                                color: Color(0xFF00E0FF),
-                                fontFamily: 'Orbitron',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      filled: false,
+                      variant: AuroraButtonVariant.primary,
+                      size: AuroraButtonSize.small,
                     ),
                   ],
                 ),
@@ -75,76 +47,47 @@ class AboutScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // CARD 1: WHAT IS AURORA MISSION X?
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0x1100E0FF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.5),
-                            width: 1.5,
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: AuroraCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'WHAT IS AURORA MISSION X?',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF00E0FF),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'AURORA MISSION X is an immersive UAE deep space landing simulator that transforms students into future lunar mission engineers.\n\n'
+                                'Through cutting-edge physics simulation and AI-powered guidance, cadets master the critical skills required for real planetary landings: '
+                                'precision thrust vectoring, real-time trajectory correction, fuel optimization, and hazard navigation.\n\n'
+                                'Built on authentic aerospace principles, this training platform bridges classroom theory with practical mission control experience, '
+                                'preparing the next generation of UAE space pioneers for humanity\'s expansion beyond Earth.',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 13,
+                                  color: Colors.white70,
+                                  letterSpacing: 0.5,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.3),
-                              blurRadius: 12,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'WHAT IS AURORA MISSION X?',
-                              style: TextStyle(
-                                fontFamily: 'Orbitron',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF00E0FF),
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'AURORA MISSION X is an immersive UAE deep space landing simulator that transforms students into future lunar mission engineers.\n\n'
-                              'Through cutting-edge physics simulation and AI-powered guidance, cadets master the critical skills required for real planetary landings: '
-                              'precision thrust vectoring, real-time trajectory correction, fuel optimization, and hazard navigation.\n\n'
-                              'Built on authentic aerospace principles, this training platform bridges classroom theory with practical mission control experience, '
-                              'preparing the next generation of UAE space pioneers for humanity\'s expansion beyond Earth.',
-                              style: TextStyle(
-                                fontFamily: 'Orbitron',
-                                fontSize: 13,
-                                color: Colors.white70,
-                                letterSpacing: 0.5,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
                         ),
                       ),
 
                       // CARD 2: HOW TRAINING WORKS
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0x1100E0FF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.5),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.3),
-                              blurRadius: 12,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                        child: Column(
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: AuroraCard(
+                          child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
@@ -216,58 +159,45 @@ class AboutScreen extends StatelessWidget {
                             ),
                           ],
                         ),
+                        ),
                       ),
 
                       // CARD 3: TEAM
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0x1100E0FF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF00E0FF).withOpacity(0.5),
-                            width: 1.5,
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: AuroraCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'TEAM',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF00E0FF),
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Team AURORA UAE\n\n'
+                                'Husain Altelly\n'
+                                'Robotics & AI — Khalifa University\n\n'
+                                'Hoor Salman\n'
+                                'Computer Engineering — United Arab Emirates University\n\n'
+                                'AI Assistant: AURORA\n'
+                                'This app is powered by Gemini.',
+                                style: TextStyle(
+                                  fontFamily: 'Orbitron',
+                                  fontSize: 13,
+                                  color: Colors.white70,
+                                  letterSpacing: 0.5,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF00E0FF).withOpacity(0.3),
-                              blurRadius: 12,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'TEAM',
-                              style: TextStyle(
-                                fontFamily: 'Orbitron',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF00E0FF),
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Team AURORA UAE\n\n'
-                              'Husain Altelly\n'
-                              'Robotics & AI — Khalifa University\n\n'
-                              'Hoor Salman\n'
-                              'Computer Engineering — United Arab Emirates University\n\n'
-                              'AI Assistant: AURORA\n'
-                              'This app is powered by Gemini.',
-                              style: TextStyle(
-                                fontFamily: 'Orbitron',
-                                fontSize: 13,
-                                color: Colors.white70,
-                                letterSpacing: 0.5,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
                         ),
                       ),
 
