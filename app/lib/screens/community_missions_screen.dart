@@ -40,8 +40,6 @@ class _CommunityMissionsScreenState extends State<CommunityMissionsScreen>
 
     final popular = await CustomMissionService.getPopularMissions(20);
     final recent = await CustomMissionService.getPublicMissions(limit: 20);
-
-    // TODO: Get current user ID to load their missions
     final my = await CustomMissionService.getMissionsByCreator('');
 
     setState(() {

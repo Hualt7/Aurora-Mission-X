@@ -19,9 +19,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   bool _isLoading = true;
   List<LeaderboardEntry> _entries = [];
   List<int> _availableStages = [];
-  
-  // 🚨 DEVELOPMENT ONLY - REMOVE BEFORE PUBLIC LAUNCH! 🚨
-  static const bool _showDevResetButton = true;
 
   @override
   void initState() {

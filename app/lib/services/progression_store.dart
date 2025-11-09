@@ -14,6 +14,7 @@ class ProgressionStore {
   static const _kMissionStats = 'mission_stats_v1';
   static const _kAIBattleStats = 'ai_battle_stats_v1';
   static const _kTutorialCompleted = 'tutorial_completed';
+  static const _kAppTourCompleted = 'app_tour_completed';
   static const _kReplayLibrary = 'replay_library_v1';
   static const _kAchievements = 'achievements_v1';
   static const _kSkins = 'skins_v1';
@@ -29,6 +30,7 @@ class ProgressionStore {
   static final Map<int, StagePrestige> _prestigeCache = {};
   static bool _isLoaded = false;
   static bool _tutorialCompleted = false;
+  static bool _appTourCompleted = false;
   static LanderSkinType _selectedSkin = LanderSkinType.default_;
 
   // Replay storage limit per stage
@@ -72,6 +74,9 @@ class ProgressionStore {
 
     // Load tutorial completion status
     _tutorialCompleted = prefs.getBool(_kTutorialCompleted) ?? false;
+
+    // Load app tour completion status
+    _appTourCompleted = prefs.getBool(_kAppTourCompleted) ?? false;
 
     // Load replay library
     final replayJson = prefs.getString(_kReplayLibrary);
@@ -475,6 +480,34 @@ class ProgressionStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kTutorialCompleted, false);
     print('🔄 Tutorial reset');
+  }
+
+  // ========== APP TOUR TRACKING ==========
+
+  /// Check if app tour has been completed
+  static bool isAppTourCompleted() {
+    if (!_isLoaded) {
+      throw StateError('ProgressionStore not loaded. Call load() first.');
+    }
+    return _appTourCompleted;
+  }
+
+  /// Mark app tour as completed
+  static Future<void> markAppTourCompleted() async {
+    if (!_isLoaded) await load();
+    _appTourCompleted = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kAppTourCompleted, true);
+    print('✅ App tour marked as completed');
+  }
+
+  /// Reset app tour status (for debugging/testing)
+  static Future<void> resetAppTour() async {
+    if (!_isLoaded) await load();
+    _appTourCompleted = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kAppTourCompleted, false);
+    print('🔄 App tour reset');
   }
 
   // ========== REPLAY LIBRARY ==========

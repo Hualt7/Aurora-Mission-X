@@ -11,7 +11,7 @@
     <uses-feature android:glEsVersion="0x00030000" android:required="false" />
     
     <application
-        android:label="app"
+        android:label="AURORA MISSION X"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

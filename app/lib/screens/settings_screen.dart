@@ -10,6 +10,8 @@ import '../widgets/starfield_background.dart';
 import '../widgets/aurora_card.dart';
 import '../widgets/aurora_button.dart';
 import '../theme/aurora_theme.dart';
+import '../routes/fade_route.dart';
+import 'app_tour_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -281,6 +283,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
+                            // Replay App Tour button
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  pushFade(context, const AppTourScreen(isReplay: true));
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF00E0FF).withOpacity(0.15),
+                                  foregroundColor: const Color(0xFF00E0FF),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: const Color(0xFF00E0FF).withOpacity(0.5),
+                                      width: 1,
+                                    ),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Replay App Tour',
+                                  style: TextStyle(
+                                    fontFamily: 'Orbitron',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             // Reset Progress button
                             SizedBox(
                               width: double.infinity,

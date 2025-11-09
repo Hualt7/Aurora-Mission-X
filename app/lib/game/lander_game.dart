@@ -619,7 +619,7 @@ class LanderGame extends FlameGame {
     if (enableRecording && !aiChallengeMode) {
       flightRecorder = FlightRecorder(
         stage: mission.stage,
-        playerName: 'Player', // TODO: Get from user profile
+        playerName: 'Player',
       );
       add(flightRecorder!);
       flightRecorder!.startRecording();

@@ -202,36 +202,6 @@ class _TrainingSelectScreenState extends State<TrainingSelectScreen> with Widget
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 child: Column(
                   children: [
-                    // DEBUG: Unlock All Stages Button (Only visible in debug mode)
-                    if (DebugConfig.showUnlockAllButton) ...[
-                      AuroraButton(
-                        label: '🔓 UNLOCK ALL STAGES (DEBUG)',
-                        onTap: () async {
-                          // Unlock all 14 stages for testing (Stage 3 removed)
-                          await ProgressionStore.setHighestUnlockedStage(14);
-                          if (context.mounted) {
-                            setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text(
-                                  '🔓 All stages unlocked for testing!',
-                                  style: TextStyle(
-                                    fontFamily: 'Orbitron',
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                backgroundColor: const Color(0xFF00FF88),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          }
-                        },
-                        filled: false,
-                        variant: AuroraButtonVariant.danger,
-                        size: AuroraButtonSize.medium,
-                      ),
-                      Gap.md,
-                    ],
                     // Leaderboard button
                     AuroraButton(
                       label: '🏆 VIEW LEADERBOARD',

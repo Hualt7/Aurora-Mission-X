@@ -13,6 +13,7 @@ import 'ar_screen.dart';
 import 'ai_training_theater_screen.dart';
 import 'practice_mode_screen.dart';
 import 'tutorial_game_screen.dart';
+import 'app_tour_screen.dart';
 import 'replay_library_screen.dart';
 import 'achievements_screen.dart';
 import 'skins_screen.dart';
@@ -66,20 +67,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       end: 0.85,
     ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
 
-    // Check if tutorial should be shown
-    _checkTutorialStatus();
+    // Check if app tour should be shown
+    _checkAppTourStatus();
   }
 
-  void _checkTutorialStatus() async {
+  void _checkAppTourStatus() async {
     // Ensure ProgressionStore is loaded
     await ProgressionStore.load();
 
-    // Check if this is a first-time player
-    if (!ProgressionStore.isTutorialCompleted()) {
-      // Show tutorial dialog after a short delay
+    // Check if this is a first-time user who hasn't seen the app tour
+    if (!ProgressionStore.isAppTourCompleted()) {
+      // Show app tour dialog after a short delay
       Future.delayed(const Duration(milliseconds: 1200), () {
         if (mounted) {
-          _showTutorialDialog();
+          _showAppTourDialog();
         }
       });
     }
@@ -203,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-  void _showTutorialDialog() {
+  void _showAppTourDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -259,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               const SizedBox(height: 16),
               const Text(
-                'I\'m AURORA, your Aurora AI assistant.\n\nWould you like to complete a quick flight training tutorial?',
+                'I\'m AURORA, your Aurora AI assistant.\n\nLet\'s have a look around the application.',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 16,
@@ -273,8 +274,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                        // Mark tutorial as skipped (completed)
-                        ProgressionStore.markTutorialCompleted();
+                        // Mark app tour as skipped (completed)
+                        ProgressionStore.markAppTourCompleted();
                         Navigator.of(context).pop();
                       },
                       style: OutlinedButton.styleFrom(
@@ -301,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.of(context).pop();
-                        pushFade(context, const TutorialGameScreen());
+                        pushFade(context, const AppTourScreen());
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AuroraTheme.cyan,
@@ -312,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                       ),
                       child: const Text(
-                        'START TUTORIAL',
+                        'START TOUR',
                         style: TextStyle(
                           fontFamily: 'Orbitron',
                           fontSize: 13,
