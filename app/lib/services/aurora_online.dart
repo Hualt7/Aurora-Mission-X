@@ -6,8 +6,10 @@ import 'settings_store.dart';
 /// AURORA AI powered by Google Gemini
 /// Uses the configured API key to provide intelligent responses
 class AuroraOnline {
-  // Default Gemini API Key (user's key)
-  static const _defaultApiKey = 'AIzaSyBnoMDZKPX_LcT-trrdEqPKI0q-r4N4BnU';
+  // Default Gemini API key, supplied at build time and never stored in the code:
+  //   flutter run --dart-define=GEMINI_API_KEY=your_key
+  // If it's empty, the key entered in the app's settings is used instead.
+  static const _defaultApiKey = String.fromEnvironment('GEMINI_API_KEY');
 
   static GenerativeModel? _model;
   static String? _lastApiKey;

@@ -32,6 +32,13 @@ assets/
   images/, audio/, data/     # Visuals, soundscape, training JSON, RL demo HTML
 ```
 
+## Gemini API key
+The AI assistant needs a Google Gemini API key. It is never stored in the code. Either:
+- pass it when you build or run: `flutter run --dart-define=GEMINI_API_KEY=your_key`, or
+- enter it in the app under Settings.
+
+Never commit a key to this repo.
+
 ## Development Tips
 - Format code with `flutter format lib`.
 - Run `flutter analyze` to keep lints clean.
